@@ -1,6 +1,7 @@
 export type MlClient = {
   embed(texts: string[], kind: 'query' | 'passage'): Promise<{ vectors: number[][]; model: string }>;
   tokenize(texts: string[]): Promise<number[]>;
+  rerank(query: string, passages: string[]): Promise<number[]>;
   pdfText(file: Buffer, fileName: string): Promise<string[]>;
 };
 
@@ -14,6 +15,10 @@ export function createHttpMlClient(baseUrl: string): MlClient {
     async tokenize(texts) {
       const response = await postJson(`${base}/tokenize`, { texts });
       return (response as { counts: number[] }).counts;
+    },
+    async rerank(query, passages) {
+      const response = await postJson(`${base}/rerank`, { query, passages });
+      return (response as { scores: number[] }).scores;
     },
     async pdfText(file, fileName) {
       const form = new FormData();
@@ -29,6 +34,10 @@ export function createDeterministicMlClient(): MlClient {
   return {
     async embed(texts) { return { vectors: texts.map(deterministicEmbedding), model: 'deterministic-384' }; },
     async tokenize(texts) { return texts.map((text) => text.trim() ? text.trim().split(/\s+/).length : 0); },
+    async rerank(query, passages) {
+      const terms = new Set(query.toLowerCase().split(/\W+/).filter(Boolean));
+      return passages.map((passage) => { const words = new Set(passage.toLowerCase().split(/\W+/).filter(Boolean)); return [...terms].filter((term) => words.has(term)).length / Math.max(terms.size, 1); });
+    },
     async pdfText(file) { return [file.toString('latin1').replace(/[^\x20-\x7e\r\n]+/g, ' ').replace(/\s+/g, ' ').trim()]; },
   };
 }
