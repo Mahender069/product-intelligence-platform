@@ -1,0 +1,18 @@
+export { PrismaClient } from '@prisma/client';
+export { createDb, type Db } from './client.js';
+export {
+  createAuthRepository,
+  type AuthRepository,
+} from './repositories/auth-repository.js';
+export {
+  createWorkspaceRepository,
+  type WorkspaceRepository,
+} from './repositories/workspace-repository.js';
+export {
+  createIngestionRepository,
+  type IngestionRepository,
+} from './repositories/ingestion-repository.js';
+export {
+  createCustomerRepository,
+  type CustomerRepository,
+} from './repositories/customer-repository.js';

@@ -1,0 +1,31 @@
+{
+  "name": "product-intelligence-platform",
+  "private": true,
+  "packageManager": "pnpm@9.15.5",
+  "scripts": {
+    "dev": "concurrently -n api,worker,web -c blue,magenta,green \"pnpm --filter @pip/api dev\" \"pnpm --filter @pip/worker dev\" \"echo web scaffold pending phase 8\"",
+    "build": "pnpm -r build",
+    "lint": "eslint .",
+    "format": "prettier --check \"apps/**/*.{ts,json}\" \"packages/**/*.{ts,json}\" \"*.{json,yml,yaml,mjs,ts}\"",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:int": "vitest run --config vitest.integration.config.ts",
+    "test:e2e": "playwright test",
+    "db:migrate": "pnpm --filter @pip/db migrate",
+    "seed": "pnpm --filter @pip/db seed"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "@types/supertest": "6.0.2",
+    "concurrently": "9.1.2",
+    "eslint": "9.17.0",
+    "@eslint/js": "9.17.0",
+    "@typescript-eslint/eslint-plugin": "8.18.0",
+    "@typescript-eslint/parser": "8.18.0",
+    "globals": "15.14.0",
+    "prettier": "3.4.2",
+    "typescript": "5.7.2",
+    "vitest": "2.1.8",
+    "supertest": "7.0.0"
+  }
+}

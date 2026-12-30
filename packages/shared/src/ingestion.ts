@@ -1,0 +1,46 @@
+import { z } from 'zod';
+
+export const supportTicketSchema = z.object({
+  ticket_id: z.string().trim().min(1),
+  subject: z.string().trim().min(1),
+  message: z.string().trim().min(1),
+  created_at: z.coerce.date(),
+  customer_id: z.string().trim().min(1).optional(),
+  product_module: z.string().trim().min(1).optional(),
+  priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
+});
+
+const date = z.coerce.date();
+const optionalString = z.string().trim().min(1).optional();
+
+export const feedbackSchema = z.object({
+  feedback_id: z.string().trim().min(1), kind: z.enum(['feature_request', 'review', 'interview']),
+  text: z.string().trim().min(1), created_at: date, title: optionalString,
+  customer_id: optionalString, rating: z.coerce.number().int().min(1).max(5).optional(), product_module: optionalString,
+});
+export const productDocSchema = z.object({
+  doc_id: z.string().trim().min(1), title: z.string().trim().min(1), updated_at: date,
+  body: z.string().trim().min(1), product_module: optionalString, restricted: z.coerce.boolean().optional(),
+});
+export const releaseNoteSchema = z.object({
+  release_id: z.string().trim().min(1), version: z.string().trim().min(1), released_at: date,
+  body: z.string().trim().min(1), product_module: optionalString,
+});
+export const decisionRecordSchema = z.object({
+  decision_id: z.string().trim().min(1), title: z.string().trim().min(1),
+  status: z.enum(['approved', 'postponed', 'rejected', 'planned', 'shipped']), decided_at: date,
+  body: z.string().trim().min(1), feature_key: optionalString, reason: optionalString,
+  constraints: z.array(z.string()).optional(), restricted: z.coerce.boolean().optional(),
+});
+
+export const customerSchema = z.object({
+  external_id: z.string().trim().min(1),
+  name: z.string().trim().min(1),
+  segment: z.enum(['enterprise', 'mid_market', 'smb', 'free']),
+});
+
+export type SupportTicket = z.infer<typeof supportTicketSchema>;
+export type CustomerImport = z.infer<typeof customerSchema>;
+export type SourceType = 'support_ticket' | 'feedback' | 'product_doc' | 'release_note' | 'decision_record';
+export type JobMessage = { jobId: string };
+export type ProcessMessage = { jobId: string; itemIds: string[] };

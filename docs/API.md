@@ -1,0 +1,56 @@
+# API
+
+Base `/api/v1`. JSON. Auth is a JWT in an httpOnly, SameSite=Lax cookie. Mutating requests require
+`X-Requested-With: web`. Errors: `{ "error": { "code", "message", "details?" } }`.
+Lists use `?cursor=&limit=` (max 100). The active workspace comes from `X-Workspace-Id` and is
+checked against membership.
+
+## Public API
+| Method | Path | Role | Notes |
+|---|---|---|---|
+| POST | /auth/register, /auth/login, /auth/logout | public | rate limited |
+| GET | /auth/me | any | user and memberships |
+| POST | /workspaces | any | creator becomes admin |
+| PUT | /workspaces/current/members | admin | add or change role |
+| POST | /customers/import | pm | CSV, max 10k rows, synchronous |
+| POST | /sources/:sourceType/imports | pm | multipart `file`; returns 202 `{jobId}` |
+| GET | /jobs, /jobs/:id | pm | status and counts |
+| GET | /jobs/:id/events | pm | SSE progress |
+| GET | /jobs/:id/errors | pm | failed items |
+| POST | /jobs/:id/retry | pm | failed items only |
+| GET | /documents, /documents/:id | any | role visibility applied |
+| PATCH | /documents/:id/metadata | pm | sets source `human` |
+| POST | /search | any | retrieval only, with scores |
+| POST | /query | any | full answer |
+| GET | /query-runs/:id | owner, admin | trace; re-checks document visibility |
+| POST | /cluster-runs | pm | 202 |
+| GET | /clusters | any | latest completed run |
+| PATCH | /clusters/:id | pm | rename, merge, move members |
+| GET | /decisions | any | filter by feature, status |
+
+## POST /query
+```json
+{ "question": "Why are customers unhappy with notifications?",
+  "filters": { "segments": ["enterprise"], "from": "2026-09-01", "to": "2026-11-01" } }
+```
+```json
+{ "runId": "uuid", "route": "hybrid", "status": "answered", "degraded": [],
+  "blocks": [ { "type": "finding", "text": "...", "citations": ["S1", "Q1"] },
+              { "type": "recommendation", "text": "...", "citations": ["S2"] } ],
+  "evidence": [ { "ref": "S1", "documentId": "uuid", "sourceType": "support_ticket",
+                  "externalId": "TKT-1024", "title": "...", "occurredAt": "...", "snippet": "..." } ],
+  "results": [ { "ref": "Q1", "columns": ["month", "count"], "rows": [["2026-09", 41]] } ],
+  "appliedFilters": {} }
+```
+`status`: `answered | partial | insufficient_evidence | evidence_only`.
+UI filters override planner filters. Always show `appliedFilters`.
+
+## ML service (internal only)
+| Method | Path | Body -> result |
+|---|---|---|
+| GET | /health | ready once models are loaded |
+| POST | /embed | {texts (max 64), kind} -> {vectors, model} |
+| POST | /tokenize | {texts} -> {counts} |
+| POST | /rerank | {query, passages (max 50)} -> {scores in 0..1} |
+| POST | /cluster | {ids, vectors, params} -> {assignments, noise} |
+| POST | /pdf/text | multipart -> {pages: [string]} |

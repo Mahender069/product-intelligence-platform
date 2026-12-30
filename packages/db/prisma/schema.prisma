@@ -1,0 +1,256 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MembershipRole {
+  admin
+  pm
+  viewer
+  @@map("membership_role")
+}
+enum CustomerSegment {
+  enterprise
+  mid_market
+  smb
+  free
+  @@map("customer_segment")
+}
+enum JobItemStatus {
+  pending
+  processed
+  skipped
+  failed
+  @@map("job_item_status")
+}
+enum DecisionStatus {
+  approved
+  postponed
+  rejected
+  planned
+  shipped
+  @@map("decision_status")
+}
+enum LabelSource {
+  llm
+  human
+  @@map("label_source")
+}
+
+model User {
+  id           String       @id @default(uuid()) @db.Uuid
+  email        String       @unique
+  passwordHash String       @map("password_hash")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  memberships  Membership[]
+  jobs         IngestionJob[] @relation("job_creator")
+  queryRuns    QueryRun[]
+  @@map("users")
+}
+
+model Workspace {
+  id           String       @id @default(uuid()) @db.Uuid
+  name         String
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  memberships  Membership[]
+  customers    Customer[]
+  jobs         IngestionJob[]
+  documents    Document[]
+  decisions    Decision[]
+  clusterRuns  ClusterRun[]
+  queryRuns    QueryRun[]
+  @@map("workspaces")
+}
+
+model Membership {
+  userId      String         @map("user_id") @db.Uuid
+  workspaceId String         @map("workspace_id") @db.Uuid
+  role        MembershipRole
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@id([userId, workspaceId])
+  @@map("memberships")
+}
+
+model Customer {
+  id          String          @id @default(uuid()) @db.Uuid
+  workspaceId String          @map("workspace_id") @db.Uuid
+  externalId  String          @map("external_id")
+  name        String
+  segment     CustomerSegment
+  workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  @@unique([workspaceId, externalId])
+  @@map("customers")
+}
+
+model IngestionJob {
+  id          String     @id @default(uuid()) @db.Uuid
+  workspaceId String     @map("workspace_id") @db.Uuid
+  sourceType  String     @map("source_type")
+  fileName    String     @map("file_name")
+  filePath    String     @map("file_path")
+  fileSha256  String     @map("file_sha256")
+  status      String
+  totalItems  Int        @default(0) @map("total_items")
+  error       String?
+  createdBy   String     @map("created_by") @db.Uuid
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  finishedAt  DateTime?  @map("finished_at") @db.Timestamptz(6)
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creator     User       @relation("job_creator", fields: [createdBy], references: [id])
+  items       JobItem[]
+  @@index([workspaceId, status])
+  @@map("ingestion_jobs")
+}
+
+model JobItem {
+  id           String        @id @default(uuid()) @db.Uuid
+  jobId        String        @map("job_id") @db.Uuid
+  itemIndex    Int           @map("item_index")
+  raw          Json
+  status       JobItemStatus @default(pending)
+  attempts     Int           @default(0)
+  errorCode    String?       @map("error_code")
+  errorMessage String?       @map("error_message")
+  documentId   String?       @map("document_id") @db.Uuid
+  job          IngestionJob  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  @@unique([jobId, itemIndex])
+  @@index([jobId, status])
+  @@map("job_items")
+}
+
+model Outbox {
+  id          BigInt    @id @default(autoincrement())
+  routingKey  String    @map("routing_key")
+  payload     Json
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
+  @@index([id], map: "outbox_unpublished_idx", type: Brin)
+  @@map("outbox")
+}
+
+model Document {
+  id                 String    @id @default(uuid()) @db.Uuid
+  workspaceId        String    @map("workspace_id") @db.Uuid
+  sourceType         String    @map("source_type")
+  externalId         String    @map("external_id")
+  title              String
+  body               String
+  raw                Json
+  contentHash        String    @map("content_hash")
+  customerExternalId String?   @map("customer_external_id")
+  productModule      String?   @map("product_module")
+  moduleSource       String?   @map("module_source")
+  issueCategory      String?   @map("issue_category")
+  categorySource     String?   @map("category_source")
+  priority           Int?
+  rating             Int?
+  occurredAt         DateTime? @map("occurred_at") @db.Timestamptz(6)
+  restricted         Boolean   @default(false)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  workspace          Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  chunks             Chunk[]
+  decisions          Decision[]
+  clusterMembers     ClusterMember[]
+  @@unique([workspaceId, sourceType, externalId])
+  @@index([workspaceId, sourceType, occurredAt])
+  @@index([workspaceId, productModule, occurredAt])
+  @@map("documents")
+}
+
+model Chunk {
+  id             String   @id @default(uuid()) @db.Uuid
+  workspaceId    String   @map("workspace_id") @db.Uuid
+  documentId     String   @map("document_id") @db.Uuid
+  ordinal        Int
+  headingPath    String   @default("") @map("heading_path")
+  content        String
+  tokenCount     Int      @map("token_count")
+  embedding      Unsupported("vector(384)")
+  embeddingModel String   @map("embedding_model")
+  identifiers    String[] @default([])
+  tsv            Unsupported("tsvector")
+  document       Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  @@unique([documentId, ordinal])
+  @@index([workspaceId])
+  @@map("chunks")
+}
+
+model Decision {
+  id          String         @id @default(uuid()) @db.Uuid
+  workspaceId String         @map("workspace_id") @db.Uuid
+  documentId  String         @map("document_id") @db.Uuid
+  featureKey  String         @map("feature_key")
+  title       String
+  status      DecisionStatus
+  reason      String
+  constraints String[]
+  decidedAt   DateTime?      @map("decided_at") @db.Timestamptz(6)
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  document    Document       @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  @@index([workspaceId, featureKey, status])
+  @@map("decisions")
+}
+
+model ClusterRun {
+  id          String    @id @default(uuid()) @db.Uuid
+  workspaceId String    @map("workspace_id") @db.Uuid
+  status      String
+  params      Json
+  noiseCount  Int       @default(0) @map("noise_count")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  clusters    Cluster[]
+  @@map("cluster_runs")
+}
+
+model Cluster {
+  id         String        @id @default(uuid()) @db.Uuid
+  runId      String        @map("run_id") @db.Uuid
+  label      String
+  labelSource LabelSource  @map("label_source")
+  summary    String
+  size       Int
+  run        ClusterRun    @relation(fields: [runId], references: [id], onDelete: Cascade)
+  members    ClusterMember[]
+  @@map("clusters")
+}
+
+model ClusterMember {
+  clusterId  String  @map("cluster_id") @db.Uuid
+  documentId String  @map("document_id") @db.Uuid
+  cluster    Cluster @relation(fields: [clusterId], references: [id], onDelete: Cascade)
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  @@id([clusterId, documentId])
+  @@map("cluster_members")
+}
+
+model QueryRun {
+  id            String    @id @default(uuid()) @db.Uuid
+  workspaceId   String    @map("workspace_id") @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  question      String
+  route         String
+  plan          Json?
+  retrieved     Json?
+  sqlResults    Json?     @map("sql_results")
+  answer        Json?
+  status        String
+  degraded      Boolean   @default(false)
+  latencyMs     Json?     @map("latency_ms")
+  inputTokens   Int?      @map("input_tokens")
+  outputTokens  Int?      @map("output_tokens")
+  costUsd       Decimal?  @map("cost_usd") @db.Decimal(12, 6)
+  model         String?
+  promptVersion String?   @map("prompt_version")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user          User      @relation(fields: [userId], references: [id])
+  @@index([workspaceId, createdAt])
+  @@map("query_runs")
+}
