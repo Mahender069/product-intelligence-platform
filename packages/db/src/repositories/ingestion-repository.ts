@@ -169,13 +169,26 @@ async function processOne(
     >`SELECT id, raw, status FROM job_items WHERE id = ${itemId}::uuid AND job_id = ${jobId}::uuid`;
   const item = rows[0];
   if (!item || item.status !== 'pending') return;
-  const normalized = normalizeSource(sourceType, item.raw);
-  const chunks = chunkDocument(normalized);
-  const embeddedTexts = chunks.map((chunk) => `${normalized.title}\n${chunk.headingPath}\n${chunk.content}`);
-  const tokenCounts = await ml.tokenize(embeddedTexts);
-  if (tokenCounts.some((count) => count > 512)) throw new Error('Embedded chunk exceeds ML model limit');
-  const embeddings = await ml.embed(embeddedTexts, 'passage');
-  if (embeddings.vectors.length !== chunks.length || embeddings.vectors.some((vector) => vector.length !== 384)) throw new Error('ML returned invalid embedding dimensions');
+  let normalized: NormalizedDocument;
+  let chunks: ReturnType<typeof chunkDocument>;
+  let tokenCounts: number[];
+  let embeddings: Awaited<ReturnType<MlClient['embed']>>;
+  try {
+    normalized = normalizeSource(sourceType, item.raw);
+    chunks = chunkDocument(normalized);
+    const embeddedTexts = chunks.map((chunk) => `${normalized.title}\n${chunk.headingPath}\n${chunk.content}`);
+    tokenCounts = await ml.tokenize(chunks.map((chunk) => chunk.content));
+    const embeddedTokenCounts = await ml.tokenize(embeddedTexts);
+    if (tokenCounts.some((count) => count > 400) || embeddedTokenCounts.some((count) => count > 512)) throw new Error('Chunk exceeds ML model limit');
+    embeddings = await ml.embed(embeddedTexts, 'passage');
+    if (embeddings.vectors.length !== chunks.length || embeddings.vectors.some((vector) => vector.length !== 384)) throw new Error('ML returned invalid embedding dimensions');
+  } catch (error) {
+    if (isPermanent(error)) {
+      await db.jobItem.update({ where: { id: itemId }, data: { status: 'failed', errorCode: 'INVALID_ROW', errorMessage: error instanceof Error ? error.message : 'Invalid row' } });
+      return;
+    }
+    throw error;
+  }
   await db.$transaction(async (tx) => {
     const lockedRows = await tx.$queryRaw<
       Array<{ id: string; status: string }>
