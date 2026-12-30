@@ -14,6 +14,10 @@ Markdown metadata goes in YAML frontmatter. For PDF, send the metadata as form f
 `occurred_at` comes from created_at, updated_at, released_at or decided_at.
 Interview notes longer than 400 tokens are chunked like documents.
 
+PDF metadata is stored on the ingestion job until parsing, then combined with text returned by
+the ML `/pdf/text` endpoint before normalisation. Product-document PDF imports accept `doc_id`,
+`title`, `updated_at`, `product_module`, and `restricted` form fields.
+
 ## Queues
 | Queue | Message |
 |---|---|
