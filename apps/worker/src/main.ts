@@ -2,6 +2,7 @@ import amqp from 'amqplib';
 import { pino } from 'pino';
 import { createDb, createIngestionRepository } from '@pip/db';
 import { loadConfig } from '@pip/shared';
+import { createHttpMlClient } from '@pip/core';
 import { consumeIngestion } from './consumers/ingestion.js';
 import { relayOutbox } from './outbox/relay.js';
 import { declareIngestionTopology } from './queue.js';
@@ -17,11 +18,13 @@ const confirmChannel = await connection.createConfirmChannel();
 await channel.prefetch(config.WORKER_PREFETCH);
 await declareIngestionTopology(channel);
 const db = createDb(config.DATABASE_URL);
-const repository = createIngestionRepository(db);
+const ml = createHttpMlClient(config.ML_URL);
+const repository = createIngestionRepository(db, ml);
 await consumeIngestion({
   repository,
   channel,
   uploadDir: process.env.UPLOAD_DIR ?? './.data/uploads',
+  ml,
 });
 const relayTimer = setInterval(
   () =>

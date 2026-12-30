@@ -94,6 +94,7 @@ model IngestionJob {
   fileName    String     @map("file_name")
   filePath    String     @map("file_path")
   fileSha256  String     @map("file_sha256")
+  metadata    Json?
   status      String
   totalItems  Int        @default(0) @map("total_items")
   error       String?

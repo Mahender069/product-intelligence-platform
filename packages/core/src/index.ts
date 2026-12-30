@@ -14,3 +14,4 @@ export {
   type NormalizedDocument,
   type NormalizedTicket,
 } from './ingestion.js';
+export { createDeterministicMlClient, createHttpMlClient, type MlClient } from './ml.js';

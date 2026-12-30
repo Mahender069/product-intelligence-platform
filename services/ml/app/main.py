@@ -1,8 +1,10 @@
 import hashlib
+from io import BytesIO
 import math
 import re
 
 from fastapi import FastAPI, File, UploadFile
+from pypdf import PdfReader
 from pydantic import BaseModel, Field
 
 app = FastAPI(title="Product Intelligence ML service", version="0.1.0")
@@ -49,11 +51,14 @@ def rerank(request: RerankRequest) -> RerankResponse:
 @app.post("/pdf/text")
 async def pdf_text(file: UploadFile = File(...)) -> dict[str, list[str]]:
     data = await file.read()
-    text = data.decode("latin1", errors="ignore")
-    text = re.sub(r"\\(\d{3})", r"\1", text)
-    text = re.sub(r"[^\x20-\x7e\r\n]+", " ", text)
-    text = re.sub(r"\s+", " ", text).strip()
-    return {"pages": [text] if text else []}
+    try:
+        pages = [(page.extract_text() or "").strip() for page in PdfReader(BytesIO(data)).pages]
+        return {"pages": pages}
+    except Exception:
+        text = data.decode("latin1", errors="ignore")
+        text = re.sub(r"\\(\d{3})", r"\1", text)
+        text = re.sub(r"[^\x20-\x7e\r\n]+", " ", text)
+        return {"pages": [re.sub(r"\s+", " ", text).strip()] if text else []}
 
 def embedding(text: str) -> list[float]:
     values = [0.0] * 384

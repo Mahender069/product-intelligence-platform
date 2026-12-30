@@ -49,6 +49,9 @@ export function registerIngestionRoutes(
       const storedName = `${randomUUID()}${path.extname(request.file.originalname).toLowerCase() === '.json' ? '.json' : '.csv'}`;
       const filePath = path.resolve(uploadDir, storedName);
       await writeFile(filePath, request.file.buffer, { flag: 'wx' });
+      const metadata = sourceType === 'product_doc'
+        ? { doc_id: stringField(request.body.doc_id), title: stringField(request.body.title), updated_at: stringField(request.body.updated_at), product_module: stringField(request.body.product_module), restricted: booleanField(request.body.restricted) }
+        : undefined;
       const job = await ingestion.createJob({
         workspaceId: request.scope!.workspaceId,
         createdBy: request.scope!.userId,
@@ -58,6 +61,7 @@ export function registerIngestionRoutes(
         fileSha256: createHash('sha256')
           .update(request.file.buffer)
           .digest('hex'),
+        ...(metadata ? { metadata } : {}),
       });
       response.status(202).json({ jobId: job.id });
     },
@@ -150,4 +154,14 @@ export function registerIngestionRoutes(
 
 function getId(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
+}
+
+function stringField(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+function booleanField(value: unknown): boolean | undefined {
+  if (value === true || value === 'true') return true;
+  if (value === false || value === 'false') return false;
+  return undefined;
 }

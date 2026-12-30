@@ -42,5 +42,12 @@ export const customerSchema = z.object({
 export type SupportTicket = z.infer<typeof supportTicketSchema>;
 export type CustomerImport = z.infer<typeof customerSchema>;
 export type SourceType = 'support_ticket' | 'feedback' | 'product_doc' | 'release_note' | 'decision_record';
+export type PdfMetadata = {
+  doc_id?: string;
+  title?: string;
+  updated_at?: string;
+  product_module?: string;
+  restricted?: boolean;
+};
 export type JobMessage = { jobId: string };
 export type ProcessMessage = { jobId: string; itemIds: string[] };

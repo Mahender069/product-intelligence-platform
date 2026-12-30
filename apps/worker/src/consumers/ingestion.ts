@@ -2,13 +2,14 @@ import { readFile } from 'node:fs/promises';
 import type { Channel, ConsumeMessage } from 'amqplib';
 import type { IngestionRepository } from '@pip/db';
 import { type JobMessage, type ProcessMessage } from '@pip/shared';
-import { parseSourceFile } from '@pip/core';
+import { parseSourceFile, type MlClient } from '@pip/core';
 import { queues } from '../queue.js';
 
 type ConsumerDeps = {
   repository: IngestionRepository;
   channel: Channel;
   uploadDir: string;
+  ml: MlClient;
 };
 
 export async function consumeIngestion(deps: ConsumerDeps): Promise<void> {
@@ -32,7 +33,10 @@ async function handleParse(
     const job = await deps.repository.getJobForWorker(payload.jobId);
     if (!job) return deps.channel.ack(message);
     const file = await readFile(job.filePath);
-    const rawItems = parseSourceFile(file, job.fileName, job.sourceType as Parameters<typeof parseSourceFile>[2]);
+    const sourceType = job.sourceType as Parameters<typeof parseSourceFile>[2];
+    const rawItems = job.fileName.toLowerCase().endsWith('.pdf')
+      ? [{ ...(job.metadata as Record<string, unknown> | null ?? {}), body: (await deps.ml.pdfText(file, job.fileName)).join('\n\n') }]
+      : parseSourceFile(file, job.fileName, sourceType);
     await deps.repository.parseJob(payload.jobId, rawItems);
     deps.channel.ack(message);
   } catch (error) {

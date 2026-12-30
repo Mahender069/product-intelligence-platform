@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
-import { chunkDocument, normalizeSource, type NormalizedDocument } from '@pip/core';
+import { chunkDocument, createDeterministicMlClient, normalizeSource, type MlClient, type NormalizedDocument } from '@pip/core';
 import type { SourceType } from '@pip/shared';
 
 export type ImportJobInput = {
@@ -9,11 +9,12 @@ export type ImportJobInput = {
   fileName: string;
   filePath: string;
   fileSha256: string;
+  metadata?: Prisma.InputJsonValue;
 };
 
 export type IngestionRepository = ReturnType<typeof createIngestionRepository>;
 
-export function createIngestionRepository(db: PrismaClient) {
+export function createIngestionRepository(db: PrismaClient, ml: MlClient = createDeterministicMlClient()) {
   return {
     createJob: (input: ImportJobInput) =>
       db.$transaction(async (tx) => {
@@ -78,7 +79,7 @@ export function createIngestionRepository(db: PrismaClient) {
     getJobForWorker: (jobId: string) =>
       db.ingestionJob.findUnique({
         where: { id: jobId },
-        select: { filePath: true, fileName: true, sourceType: true },
+        select: { filePath: true, fileName: true, sourceType: true, metadata: true },
       }),
 
     failItems: async (
@@ -100,7 +101,7 @@ export function createIngestionRepository(db: PrismaClient) {
         select: { workspaceId: true, sourceType: true },
       });
       for (const itemId of itemIds)
-        await processOne(db, jobId, itemId, job.workspaceId, job.sourceType as SourceType);
+        await processOne(db, ml, jobId, itemId, job.workspaceId, job.sourceType as SourceType);
       await finaliseJob(db, jobId);
     },
 
@@ -157,23 +158,35 @@ export function createIngestionRepository(db: PrismaClient) {
 
 async function processOne(
   db: PrismaClient,
+  ml: MlClient,
   jobId: string,
   itemId: string,
   workspaceId: string,
   sourceType: SourceType,
 ): Promise<void> {
-  await db.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw<
+  const rows = await db.$queryRaw<
       Array<{ id: string; raw: unknown; status: string }>
-    >`SELECT id, raw, status FROM job_items WHERE id = ${itemId}::uuid AND job_id = ${jobId}::uuid FOR UPDATE`;
-    const item = rows[0];
-    if (!item || item.status !== 'pending') return;
+    >`SELECT id, raw, status FROM job_items WHERE id = ${itemId}::uuid AND job_id = ${jobId}::uuid`;
+  const item = rows[0];
+  if (!item || item.status !== 'pending') return;
+  const normalized = normalizeSource(sourceType, item.raw);
+  const chunks = chunkDocument(normalized);
+  const embeddedTexts = chunks.map((chunk) => `${normalized.title}\n${chunk.headingPath}\n${chunk.content}`);
+  const tokenCounts = await ml.tokenize(embeddedTexts);
+  if (tokenCounts.some((count) => count > 512)) throw new Error('Embedded chunk exceeds ML model limit');
+  const embeddings = await ml.embed(embeddedTexts, 'passage');
+  if (embeddings.vectors.length !== chunks.length || embeddings.vectors.some((vector) => vector.length !== 384)) throw new Error('ML returned invalid embedding dimensions');
+  await db.$transaction(async (tx) => {
+    const lockedRows = await tx.$queryRaw<
+      Array<{ id: string; status: string }>
+    >`SELECT id, status FROM job_items WHERE id = ${itemId}::uuid AND job_id = ${jobId}::uuid FOR UPDATE`;
+    const lockedItem = lockedRows[0];
+    if (!lockedItem || lockedItem.status !== 'pending') return;
     await tx.jobItem.update({
       where: { id: itemId },
       data: { attempts: { increment: 1 } },
     });
     try {
-      const normalized = normalizeSource(sourceType, item.raw);
       const existing = await tx.document.findUnique({
         where: {
           workspaceId_sourceType_externalId: {
@@ -199,9 +212,10 @@ async function processOne(
             data: { workspaceId, ...documentData(normalized) },
           });
       await tx.chunk.deleteMany({ where: { documentId: document.id } });
-      for (const chunk of chunkDocument(normalized)) {
-        const embedding = deterministicEmbedding(`${normalized.title}\n${chunk.headingPath}\n${chunk.content}`);
-        await tx.$executeRaw`INSERT INTO chunks (id, workspace_id, document_id, ordinal, heading_path, content, token_count, embedding, embedding_model, identifiers) VALUES (gen_random_uuid(), ${workspaceId}::uuid, ${document.id}::uuid, ${chunk.ordinal}, ${chunk.headingPath}, ${chunk.content}, ${chunk.tokenCount}, ${JSON.stringify(embedding)}::vector, 'deterministic-384', ${chunk.identifiers})`;
+      for (const [index, chunk] of chunks.entries()) {
+        const embedding = embeddings.vectors[index];
+        const tokenCount = tokenCounts[index] ?? chunk.tokenCount;
+        await tx.$executeRaw`INSERT INTO chunks (id, workspace_id, document_id, ordinal, heading_path, content, token_count, embedding, embedding_model, identifiers) VALUES (gen_random_uuid(), ${workspaceId}::uuid, ${document.id}::uuid, ${chunk.ordinal}, ${chunk.headingPath}, ${chunk.content}, ${tokenCount}, ${JSON.stringify(embedding)}::vector, ${embeddings.model}, ${chunk.identifiers})`;
       }
       await tx.jobItem.update({
         where: { id: itemId },
@@ -259,16 +273,6 @@ function documentData(
     occurredAt: document.occurredAt,
     restricted: document.restricted,
   };
-}
-
-function deterministicEmbedding(text: string): number[] {
-  const vector = Array.from({ length: 384 }, () => 0);
-  for (let index = 0; index < text.length; index += 1) {
-    const slot = text.charCodeAt(index) % vector.length;
-    vector[slot] = (vector[slot] ?? 0) + 1;
-  }
-  const magnitude = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0)) || 1;
-  return vector.map((value) => Number((value / magnitude).toFixed(8)));
 }
 
 async function finaliseJob(db: PrismaClient, jobId: string): Promise<void> {
