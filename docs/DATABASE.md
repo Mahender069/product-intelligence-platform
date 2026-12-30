@@ -11,7 +11,7 @@ All ids are UUID unless noted. All timestamps are `timestamptz`.
 | workspaces | id, name, created_at |
 | memberships | user_id, workspace_id, role; PK(user_id, workspace_id) |
 | customers | id, workspace_id, external_id, name, segment (enterprise, mid_market, smb, free); unique(workspace_id, external_id) |
-| ingestion_jobs | id, workspace_id, source_type, file_name, file_path, file_sha256, status, total_items, error, created_by, created_at, finished_at |
+| ingestion_jobs | id, workspace_id, source_type, file_name, file_path, file_sha256, metadata jsonb, status, total_items, error, created_by, created_at, finished_at |
 | job_items | id, job_id, item_index, raw jsonb, status (pending, processed, skipped, failed), attempts, error_code, error_message, document_id; unique(job_id, item_index) |
 | outbox | id bigserial, routing_key, payload jsonb, created_at, published_at |
 | documents | see below |

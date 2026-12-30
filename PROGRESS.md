@@ -48,3 +48,11 @@ context limits, ML reranking with outage degradation, four retrieval modes, POST
 integration tests. Verified by pnpm lint, pnpm typecheck, pnpm test (9 passed, 2 integration skipped),
 pnpm test:int with PostgreSQL (2 passed), and a real seeded database query where ERR_NOTIFICATION_402 returns a
 support ticket and restricted visibility remains in SQL. Next Phase 5 evaluation harness.
+
+2026-12-30, 3 follow-up, worker now calls ML `/tokenize` and `/embed`, PDF imports call `/pdf/text` and retain
+form metadata, job metadata migration added, pypdf extraction added, and the generator produces 200 customers,
+1,500 tickets, 500 feedback records and three long-form records. Verified by pnpm lint, pnpm typecheck,
+pnpm test (7 passed, 1 integration skipped), rebuilt ML container smoke tests, pnpm db:migrate (2 migrations,
+no pending migrations), pnpm seed, and database checks showing 2,003 chunks, zero documents without chunks,
+zero null embeddings, and max token_count 16. PostgreSQL uses host port 55433 because separate Windows
+PostgreSQL services own host ports 5432 and 55432.

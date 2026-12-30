@@ -66,7 +66,8 @@ Unknown errors are treated as transient until the attempt limit.
 - Docs, release notes, decisions: split on headings, then paragraphs; max 400 tokens,
   about 50 overlap; never split a code block or table if it fits.
 - Embedded text = title + heading path + content, and the total stays under the model limit of 512.
-- Count tokens with the embedding model's tokenizer through the ML service (`/tokenize`).
+- Count tokens with the embedding model's tokenizer through the ML service (`/tokenize`). Processing
+  persists that count and rejects content over 400 tokens or embedded text over the model's 512-token limit.
 
 ## Identifiers
 Extract with `\b[A-Z]{2,}(?:[_-][A-Z0-9]+)+\b` into `chunks.identifiers`. This catches
