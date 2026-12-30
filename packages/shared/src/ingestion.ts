@@ -49,5 +49,20 @@ export type PdfMetadata = {
   product_module?: string;
   restricted?: boolean;
 };
+export const retrievalModeSchema = z.enum(['vector', 'text', 'hybrid', 'hybrid_rerank']);
+export const retrievalFiltersSchema = z.object({
+  sourceTypes: z.array(z.enum(['support_ticket', 'feedback', 'product_doc', 'release_note', 'decision_record'])).optional(),
+  modules: z.array(z.string().trim().min(1)).optional(),
+  segments: z.array(z.enum(['enterprise', 'mid_market', 'smb', 'free'])).optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});
+export const searchRequestSchema = z.object({
+  query: z.string().trim().min(1).max(2000),
+  mode: retrievalModeSchema.default('hybrid'),
+  filters: retrievalFiltersSchema.default({}),
+});
+export type RetrievalMode = z.infer<typeof retrievalModeSchema>;
+export type RetrievalFilters = z.infer<typeof retrievalFiltersSchema>;
 export type JobMessage = { jobId: string };
 export type ProcessMessage = { jobId: string; itemIds: string[] };

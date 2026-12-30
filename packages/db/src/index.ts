@@ -16,3 +16,4 @@ export {
   createCustomerRepository,
   type CustomerRepository,
 } from './repositories/customer-repository.js';
+export { createRetrievalRepository, type RetrievalRepository, type RetrievalScope } from './repositories/retrieval-repository.js';

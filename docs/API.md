@@ -45,6 +45,15 @@ checked against membership.
 `status`: `answered | partial | insufficient_evidence | evidence_only`.
 UI filters override planner filters. Always show `appliedFilters`.
 
+## POST /search
+```json
+{ "query": "ERR_NOTIFICATION_402", "mode": "hybrid_rerank",
+  "filters": { "sourceTypes": ["support_ticket"], "modules": ["notifications"] } }
+```
+`mode` is one of `vector`, `text`, `hybrid`, or `hybrid_rerank`. The response contains `results` with
+`ref`, chunk/document identifiers, text, score, and `appliedFilters`. `degraded` lists `vector` or
+`rerank` when the ML service is unavailable; a reranker outage returns the deterministic RRF results.
+
 ## ML service (internal only)
 | Method | Path | Body -> result |
 |---|---|---|
