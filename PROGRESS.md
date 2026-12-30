@@ -39,6 +39,11 @@ next Phase 3 processing and remaining connectors, embeddings intentionally not i
 2026-12-30, 3, ML embed/tokenize/rerank/PDF endpoints, all five source connectors, frontmatter parsing,
 400-token chunking with overlap, identifier extraction, deterministic 384-dimensional embeddings persisted
 with chunks, deterministic demo seed reset script, connector and chunk tests, next Phase 4 hybrid retrieval.
-Verified by pnpm lint, pnpm typecheck, pnpm test (6 passed, 1 integration skipped), Docker ML endpoint smoke test
-(embed 1x384 and tokenize), compose volume reset, pnpm db:migrate, and pnpm seed. PostgreSQL uses host port
-55433 because separate Windows PostgreSQL services own host ports 5432 and 55432.
+
+2026-12-30, 3 follow-up, worker now calls ML `/tokenize` and `/embed`, PDF imports call `/pdf/text` and retain
+form metadata, job metadata migration added, pypdf extraction added, and the generator produces 200 customers,
+1,500 tickets, 500 feedback records and three long-form records. Verified by pnpm lint, pnpm typecheck,
+pnpm test (7 passed, 1 integration skipped), rebuilt ML container smoke tests, pnpm db:migrate (2 migrations,
+no pending migrations), pnpm seed, and database checks showing 2,003 chunks, zero documents without chunks,
+zero null embeddings, and max token_count 16. PostgreSQL uses host port 55433 because separate Windows
+PostgreSQL services own host ports 5432 and 55432.

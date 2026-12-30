@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createDeterministicMlClient } from './ml.js';
 import { chunkDocument, normalizeSource, normalizeSupportTicket, parseSourceFile, parseSupportTicketFile } from './ingestion.js';
 
 describe('support ticket ingestion', () => {
@@ -44,5 +45,16 @@ describe('phase 3 connectors and chunking', () => {
     expect(chunks.length).toBeGreaterThan(1);
     expect(Math.max(...chunks.map((chunk) => chunk.tokenCount))).toBeLessThanOrEqual(400);
     expect(chunkDocument(normalizeSource('support_ticket', { ticket_id: 'TKT-2', subject: 's', message: 'ERR_NOTIFICATION_402', created_at: '2026-11-15' }))[0]?.identifiers).toEqual(['ERR_NOTIFICATION_402']);
+  });
+
+  it('normalizes release and decision connectors and returns ML-compatible vectors', async () => {
+    const release = normalizeSource('release_note', { release_id: 'REL-1', version: '2026.09', released_at: '2026-09-01', body: 'Notifications improved.' });
+    const decision = normalizeSource('decision_record', { decision_id: 'DEC-1', title: 'Export', status: 'postponed', decided_at: '2026-09-02', body: 'Capacity constraint.' });
+    expect(release.externalId).toBe('REL-1');
+    expect(decision.externalId).toBe('DEC-1');
+    const ml = createDeterministicMlClient();
+    const embedded = await ml.embed(['title\nbody'], 'passage');
+    expect(embedded.vectors[0]).toHaveLength(384);
+    expect(await ml.tokenize(['one two three'])).toEqual([3]);
   });
 });
