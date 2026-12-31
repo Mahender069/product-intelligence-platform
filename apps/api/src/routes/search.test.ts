@@ -2,7 +2,7 @@ import express from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { FakeLlm, signSession, type MlClient } from '@pip/core';
-import type { QueryRunRepository, RetrievalRepository } from '@pip/db';
+import type { AnalyticsRepository, QueryRunRepository, RetrievalRepository } from '@pip/db';
 import { registerSearchRoutes } from './search.js';
 
 const secret = 'a-test-secret-that-is-long-enough';
@@ -59,5 +59,24 @@ describe('POST /query', () => {
     expect(response.body.degraded).toContain('llm');
     expect(response.body.evidence[0].ref).toBe('S1');
     expect(response.body.blocks).toEqual([]);
+  });
+
+  it('routes a valid count plan to analytics and cites Q results', async () => {
+    const router = express.Router();
+    const retrieval = { search: async () => ({ vector: [], text: [], identifier: [] }) } as unknown as RetrievalRepository;
+    const ml: MlClient = { embed: async () => ({ vectors: [[]], model: 'test' }), tokenize: async () => [1], pdfText: async () => [], rerank: async () => [] };
+    const llm = { calls: 0, answer: async function () { this.calls += 1; return this.calls === 1
+      ? { answer: { route: 'sql', filters: {}, keywords: ['tickets', 'count'], querySpecs: [{ metric: 'count_documents', sourceTypes: ['support_ticket'], groupBy: [], filters: {} }], featureKey: null }, model: 'planner' }
+      : { answer: { insufficient: false, blocks: [{ type: 'finding', text: 'There are 42 tickets.', citations: ['Q1'] }] }, model: 'answer' }; } };
+    const queryRuns = { create: async (data: Record<string, unknown>) => ({ id: 'run-sql', ...data }), finish: async () => undefined } as unknown as QueryRunRepository;
+    const analytics = { run: async () => [{ value: 42 }] } as unknown as AnalyticsRepository;
+    registerSearchRoutes(router, secret, async () => ({ role: 'viewer' }), retrieval, ml, llm, queryRuns, analytics);
+    const app = express(); app.use(express.json()); app.use(router);
+    const token = await signSession({ userId: 'user-1' }, secret);
+    const response = await request(app).post('/query').set('Cookie', `pip_session=${token}`).set('X-Workspace-Id', 'workspace-1').set('X-Requested-With', 'web').send({ question: 'How many support tickets are there?', filters: { modules: ['notifications'] } });
+    expect(response.status).toBe(200);
+    expect(response.body.route).toBe('sql');
+    expect(response.body.results).toEqual([{ ref: 'Q1', columns: ['value'], rows: [[42]] }]);
+    expect(response.body.blocks[0].citations).toEqual(['Q1']);
   });
 });

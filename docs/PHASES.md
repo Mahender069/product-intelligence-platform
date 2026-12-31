@@ -69,8 +69,8 @@ restricted documents never reach a viewer; reranker outage degrades cleanly.
 
 ## Phase 7: Router and analytics
 **Read first:** RETRIEVAL (routing, analytics), PROMPTS
-- [ ] Planner, `QuerySpec`, SQL compiler, rag/sql/hybrid routes
-- [ ] Period comparison, latest-release anchor, per-100-customers metric
+- [x] Planner, `QuerySpec`, SQL compiler, rag/sql/hybrid routes
+- [x] Period comparison, latest-release anchor, per-100-customers metric
 
 **Accept:** count questions equal generator ground truth; injection strings in filters are harmless;
 invalid planner output falls back to rag.
