@@ -64,5 +64,20 @@ export const searchRequestSchema = z.object({
 });
 export type RetrievalMode = z.infer<typeof retrievalModeSchema>;
 export type RetrievalFilters = z.infer<typeof retrievalFiltersSchema>;
+export const queryRequestSchema = z.object({
+  question: z.string().trim().min(1).max(2000),
+  filters: retrievalFiltersSchema.default({}),
+});
+export type QueryRequest = z.infer<typeof queryRequestSchema>;
+export const answerBlockSchema = z.object({
+  type: z.enum(['finding', 'recommendation', 'caveat']),
+  text: z.string().trim().min(1).max(4000),
+  citations: z.array(z.string().regex(/^[SQ][1-9][0-9]*$/)).default([]),
+});
+export const answerSchema = z.object({
+  insufficient: z.boolean(),
+  blocks: z.array(answerBlockSchema).max(20),
+});
+export type Answer = z.infer<typeof answerSchema>;
 export type JobMessage = { jobId: string };
 export type ProcessMessage = { jobId: string; itemIds: string[] };

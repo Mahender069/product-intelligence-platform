@@ -7,8 +7,9 @@ import {
   createWorkspaceRepository,
   type Db,
   createRetrievalRepository,
+  createQueryRunRepository,
 } from '@pip/db';
-import { createHttpMlClient, type MlClient } from '@pip/core';
+import { createHttpLlmClient, createHttpMlClient, type LlmClient, type MlClient } from '@pip/core';
 import { loadConfig } from './config.js';
 import { dependencyChecks } from './dependencies.js';
 import { registerAuthRoutes } from './routes/auth.js';
@@ -16,7 +17,7 @@ import { registerWorkspaceRoutes } from './routes/workspaces.js';
 import { registerIngestionRoutes } from './routes/ingestion.js';
 import { registerSearchRoutes } from './routes/search.js';
 
-export type ApiDependencies = { db: Db; ml?: MlClient };
+export type ApiDependencies = { db: Db; ml?: MlClient; llm?: LlmClient };
 
 export function createApp(
   environment: Record<string, string | undefined> = process.env,
@@ -25,11 +26,13 @@ export function createApp(
   const config = loadConfig(environment);
   const db = dependencies?.db ?? createDb(config.DATABASE_URL);
   const ml = dependencies?.ml ?? createHttpMlClient(config.ML_URL);
+  const llm = dependencies?.llm ?? createHttpLlmClient(environment.LLM_URL ?? 'http://localhost:8001');
   const auth = createAuthRepository(db);
   const workspaces = createWorkspaceRepository(db);
   const ingestion = createIngestionRepository(db);
   const customers = createCustomerRepository(db);
   const retrieval = createRetrievalRepository(db);
+  const queryRuns = createQueryRunRepository(db);
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -69,7 +72,7 @@ export function createApp(
     customers,
     config.UPLOAD_DIR,
   );
-  registerSearchRoutes(router, config.JWT_SECRET, auth.findMembership, retrieval, ml);
+  registerSearchRoutes(router, config.JWT_SECRET, auth.findMembership, retrieval, ml, llm, queryRuns);
   app.use('/api/v1', router);
   return app;
 }

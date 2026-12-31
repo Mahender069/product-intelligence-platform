@@ -10,7 +10,7 @@
 | 3 | Processing and connectors | complete |
 | 4 | Hybrid retrieval | complete |
 | 5 | Evaluation harness | complete |
-| 6 | Cited answers | todo |
+| 6 | Cited answers | complete |
 | 7 | Router and analytics | todo |
 | 8 | Web app | todo |
 | 9 | Enrichment and clustering | todo |
@@ -63,3 +63,8 @@ pnpm test (7 passed, 1 integration skipped), rebuilt ML container smoke tests, p
 no pending migrations), pnpm seed, and database checks showing 2,003 chunks, zero documents without chunks,
 zero null embeddings, and max token_count 16. PostgreSQL uses host port 55433 because separate Windows
 PostgreSQL services own host ports 5432 and 55432.
+
+2026-12-31, 6, generic LLM boundary and FakeLlm, versioned answer prompt with escaped untrusted evidence,
+citation validation and verification, rag-only POST /query, query_runs trace and token/cost fields, visible trace
+lookup, evidence-only LLM outage fallback, and answer evaluation smoke report. Verified by pnpm typecheck,
+pnpm test and pnpm eval:answers. Next Phase 7 router and analytics.

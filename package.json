@@ -16,6 +16,7 @@
     "seed": "pnpm --filter @pip/db seed"
     ,"eval:retrieval": "pnpm typecheck && node scripts/eval-retrieval.mjs"
     ,"eval:retrieval:check": "node scripts/check-retrieval-baseline.mjs"
+    ,"eval:answers": "pnpm typecheck && node scripts/eval-answers.mjs"
   },
   "devDependencies": {
     "@types/node": "22.10.2",

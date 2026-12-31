@@ -1,8 +1,8 @@
 import express from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { signSession, type MlClient } from '@pip/core';
-import type { RetrievalRepository } from '@pip/db';
+import { FakeLlm, signSession, type MlClient } from '@pip/core';
+import type { QueryRunRepository, RetrievalRepository } from '@pip/db';
 import { registerSearchRoutes } from './search.js';
 
 const secret = 'a-test-secret-that-is-long-enough';
@@ -25,5 +25,39 @@ describe('POST /search', () => {
     expect(response.status).toBe(200);
     expect(response.body.degraded).toEqual(['rerank']);
     expect(response.body.results[0].ref).toBe('S1');
+  });
+});
+
+describe('POST /query', () => {
+  const setup = (llm: FakeLlm | undefined) => {
+    const router = express.Router();
+    const retrieval = { search: async () => ({ vector: [hit], text: [], identifier: [] }) } as unknown as RetrievalRepository;
+    const ml: MlClient = { embed: async () => ({ vectors: [Array.from({ length: 384 }, () => 0)], model: 'test' }), tokenize: async () => [1], pdfText: async () => [], rerank: async () => [] };
+    const finished: Record<string, unknown>[] = [];
+    const queryRuns = { create: async () => ({ id: 'run-1' }), finish: async (_id: string, data: Record<string, unknown>) => { finished.push(data); } } as unknown as QueryRunRepository;
+    registerSearchRoutes(router, secret, async () => ({ role: 'viewer' }), retrieval, ml, llm, queryRuns);
+    const app = express(); app.use(express.json()); app.use(router);
+    return { app, finished };
+  };
+
+  it('returns only resolved citations and records usage', async () => {
+    const llm = new FakeLlm({ answer: { insufficient: false, blocks: [{ type: 'finding', text: 'Delivery failed.', citations: ['S1', 'S99'] }] }, model: 'fake', inputTokens: 10, outputTokens: 4, costUsd: 0.001 });
+    const { app, finished } = setup(llm);
+    const token = await signSession({ userId: 'user-1' }, secret);
+    const response = await request(app).post('/query').set('Cookie', `pip_session=${token}`).set('X-Workspace-Id', 'workspace-1').set('X-Requested-With', 'web').send({ question: 'Why did delivery fail?' });
+    expect(response.status).toBe(200);
+    expect(response.body.status).toBe('partial');
+    expect(response.body.blocks[0].citations).toEqual(['S1']);
+    expect(finished[0]).toMatchObject({ inputTokens: 10, outputTokens: 4, costUsd: 0.001, model: 'fake', promptVersion: 'answer-v1' });
+  });
+
+  it('returns evidence only when the LLM is unavailable', async () => {
+    const { app } = setup(new FakeLlm(new Error('offline')));
+    const token = await signSession({ userId: 'user-1' }, secret);
+    const response = await request(app).post('/query').set('Cookie', `pip_session=${token}`).set('X-Workspace-Id', 'workspace-1').set('X-Requested-With', 'web').send({ question: 'Why?' });
+    expect(response.body.status).toBe('evidence_only');
+    expect(response.body.degraded).toContain('llm');
+    expect(response.body.evidence[0].ref).toBe('S1');
+    expect(response.body.blocks).toEqual([]);
   });
 });

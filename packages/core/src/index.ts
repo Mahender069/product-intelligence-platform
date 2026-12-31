@@ -16,3 +16,4 @@ export {
 } from './ingestion.js';
 export { createDeterministicMlClient, createHttpMlClient, type MlClient } from './ml.js';
 export * from './retrieval.js';
+export { answerPrompt, createHttpLlmClient, FakeLlm, validateAnswer, verifyCitations, type LlmClient, type LlmCompletion } from './llm.js';
