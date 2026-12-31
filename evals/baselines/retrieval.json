@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "status": "complete",
+  "commit": "a420b3d843564c05d561251c75cfe60f4fe72a0b",
+  "dataset": {
+    "path": "evals\\datasets\\retrieval.jsonl",
+    "sha256": "6446193b8d1f596d947c866fb6a9eff5921fdb0ee25715eea8ad192e91942e71",
+    "total": 60,
+    "dev": 40,
+    "test": 20,
+    "reviewed": 60
+  },
+  "modes": {
+    "vector": {
+      "dev": {
+        "reviewedQuestions": 39,
+        "metrics": {
+          "recallAt5": 0.20512820512820512,
+          "recallAt10": 0.3076923076923077,
+          "precisionAt5": 0.041025641025641026,
+          "meanReciprocalRank": 0.21794871794871795,
+          "ndcgAt10": 0.2356962772643547
+        },
+        "latencyMs": {
+          "p50": 45.11,
+          "p95": 298.74
+        }
+      },
+      "test": {
+        "reviewedQuestions": 15,
+        "metrics": {
+          "recallAt5": 0.23333333333333334,
+          "recallAt10": 0.3,
+          "precisionAt5": 0.05333333333333334,
+          "meanReciprocalRank": 0.274074074074074,
+          "ndcgAt10": 0.2384294365360112
+        },
+        "latencyMs": {
+          "p50": 25.49,
+          "p95": 133.23
+        }
+      }
+    },
+    "text": {
+      "dev": {
+        "reviewedQuestions": 39,
+        "metrics": {
+          "recallAt5": 0.5256410256410257,
+          "recallAt10": 0.7435897435897436,
+          "precisionAt5": 0.10769230769230773,
+          "meanReciprocalRank": 0.438888888888889,
+          "ndcgAt10": 0.5046646447141616
+        },
+        "latencyMs": {
+          "p50": 24.97,
+          "p95": 89.48
+        }
+      },
+      "test": {
+        "reviewedQuestions": 15,
+        "metrics": {
+          "recallAt5": 0.43333333333333335,
+          "recallAt10": 0.6,
+          "precisionAt5": 0.09333333333333332,
+          "meanReciprocalRank": 0.42814814814814817,
+          "ndcgAt10": 0.4335439819066252
+        },
+        "latencyMs": {
+          "p50": 20.7,
+          "p95": 121.87
+        }
+      }
+    },
+    "hybrid": {
+      "dev": {
+        "reviewedQuestions": 39,
+        "metrics": {
+          "recallAt5": 0.38461538461538464,
+          "recallAt10": 0.5512820512820513,
+          "precisionAt5": 0.07692307692307694,
+          "meanReciprocalRank": 0.3413043509197355,
+          "ndcgAt10": 0.38009149044303936
+        },
+        "latencyMs": {
+          "p50": 29.38,
+          "p95": 151.01
+        }
+      },
+      "test": {
+        "reviewedQuestions": 15,
+        "metrics": {
+          "recallAt5": 0.5,
+          "recallAt10": 0.6333333333333333,
+          "precisionAt5": 0.10666666666666666,
+          "meanReciprocalRank": 0.45136363636363636,
+          "ndcgAt10": 0.45151536774627843
+        },
+        "latencyMs": {
+          "p50": 21.69,
+          "p95": 127.36
+        }
+      }
+    },
+    "hybrid_rerank": {
+      "dev": {
+        "reviewedQuestions": 39,
+        "metrics": {
+          "recallAt5": 0.5,
+          "recallAt10": 0.6666666666666666,
+          "precisionAt5": 0.10256410256410259,
+          "meanReciprocalRank": 0.39598008828778053,
+          "ndcgAt10": 0.452077363481353
+        },
+        "latencyMs": {
+          "p50": 37.49,
+          "p95": 124.94
+        }
+      },
+      "test": {
+        "reviewedQuestions": 15,
+        "metrics": {
+          "recallAt5": 0.3,
+          "recallAt10": 0.4,
+          "precisionAt5": 0.06666666666666667,
+          "meanReciprocalRank": 0.299023569023569,
+          "ndcgAt10": 0.3097606070337479
+        },
+        "latencyMs": {
+          "p50": 22.61,
+          "p95": 141.86
+        }
+      }
+    }
+  },
+  "note": "Official metrics include only rows with reviewed=true. Unreviewed labels are excluded."
+}

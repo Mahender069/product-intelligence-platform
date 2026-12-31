@@ -14,6 +14,8 @@
     "test:e2e": "playwright test",
     "db:migrate": "pnpm --filter @pip/db migrate",
     "seed": "pnpm --filter @pip/db seed"
+    ,"eval:retrieval": "pnpm typecheck && node scripts/eval-retrieval.mjs"
+    ,"eval:retrieval:check": "node scripts/check-retrieval-baseline.mjs"
   },
   "devDependencies": {
     "@types/node": "22.10.2",

@@ -15,6 +15,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm eval:retrieval:check
   python:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: services/ml } }
