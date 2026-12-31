@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 4 (complete)
+**Current phase:** 5 (complete)
 
 | Phase | Name | Status |
 |---|---|---|
@@ -9,7 +9,7 @@
 | 2 | Ingestion backbone | complete |
 | 3 | Processing and connectors | complete |
 | 4 | Hybrid retrieval | complete |
-| 5 | Evaluation harness | todo |
+| 5 | Evaluation harness | complete |
 | 6 | Cited answers | todo |
 | 7 | Router and analytics | todo |
 | 8 | Web app | todo |
@@ -48,6 +48,13 @@ context limits, ML reranking with outage degradation, four retrieval modes, POST
 integration tests. Verified by pnpm lint, pnpm typecheck, pnpm test (9 passed, 2 integration skipped),
 pnpm test:int with PostgreSQL (2 passed), and a real seeded database query where ERR_NOTIFICATION_402 returns a
 support ticket and restricted visibility remains in SQL. Next Phase 5 evaluation harness.
+
+2026-12-31, 5, reproducible 60-question retrieval dataset (40 dev, 20 test), official document-level
+Recall@5/@10, Precision@5, MRR, nDCG@10 and p50/p95 latency reporting for all four retrieval modes,
+and a CI regression gate with a 0.03 Recall@10/MRR threshold. Human review completed for all 60 labels;
+`pnpm eval:retrieval` wrote a complete report and `evals/baselines/retrieval.json` was established from
+the reviewed run. Answerable metrics cover 39 dev and 15 test questions; the remaining reviewed rows are
+unanswerable. Next Phase 6 cited answers.
 
 2026-12-30, 3 follow-up, worker now calls ML `/tokenize` and `/embed`, PDF imports call `/pdf/text` and retain
 form metadata, job metadata migration added, pypdf extraction added, and the generator produces 200 customers,
