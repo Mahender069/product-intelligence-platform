@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 5 (complete)
+**Current phase:** 7 (complete)
 
 | Phase | Name | Status |
 |---|---|---|
@@ -11,7 +11,7 @@
 | 4 | Hybrid retrieval | complete |
 | 5 | Evaluation harness | complete |
 | 6 | Cited answers | complete |
-| 7 | Router and analytics | todo |
+| 7 | Router and analytics | complete |
 | 8 | Web app | todo |
 | 9 | Enrichment and clustering | todo |
 | 10 | Decision intelligence | todo |
@@ -68,3 +68,8 @@ PostgreSQL services own host ports 5432 and 55432.
 citation validation and verification, rag-only POST /query, query_runs trace and token/cost fields, visible trace
 lookup, evidence-only LLM outage fallback, and answer evaluation smoke report. Verified by pnpm typecheck,
 pnpm test and pnpm eval:answers. Next Phase 7 router and analytics.
+
+2026-12-31, 7, schema-validated planner and QuerySpec, parameterized analytics compiler and repository with
+tenant/role visibility, rag/sql/hybrid routing, period comparisons, latest-release windows, per-100-customer
+metrics, and invalid-plan rag fallback. Verified by pnpm lint, pnpm typecheck and pnpm test (20 passed,
+2 integration skipped). Next Phase 8 web app.

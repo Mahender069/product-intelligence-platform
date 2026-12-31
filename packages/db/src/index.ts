@@ -18,3 +18,4 @@ export {
 } from './repositories/customer-repository.js';
 export { createRetrievalRepository, type RetrievalRepository, type RetrievalScope } from './repositories/retrieval-repository.js';
 export { createQueryRunRepository, type QueryRunRepository } from './repositories/query-run-repository.js';
+export { createAnalyticsRepository, type AnalyticsRepository } from './repositories/analytics-repository.js';
