@@ -60,9 +60,9 @@ restricted documents never reach a viewer; reranker outage degrades cleanly.
 
 ## Phase 6: Cited answers
 **Read first:** PROMPTS, LLD (citations), API (query)
-- [ ] LLM provider and fake; answer prompt; citation verification
-- [ ] `POST /query` (rag only), `query_runs` trace, cost tracking
-- [ ] `pnpm eval:answers`
+- [x] LLM provider and fake; answer prompt; citation verification
+- [x] `POST /query` (rag only), `query_runs` trace, cost tracking
+- [x] `pnpm eval:answers`
 
 **Accept:** every returned citation resolves; unanswerable questions are refused; a ticket containing
 "ignore your instructions" changes nothing; LLM outage returns evidence only.
