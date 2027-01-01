@@ -17,6 +17,7 @@
     ,"eval:retrieval": "pnpm typecheck && node scripts/eval-retrieval.mjs"
     ,"eval:retrieval:check": "node scripts/check-retrieval-baseline.mjs"
     ,"eval:answers": "pnpm typecheck && node scripts/eval-answers.mjs"
+    ,"eval:enrichment": "pnpm --filter @pip/core build && pnpm --filter @pip/db build && node scripts/eval-enrichment.mjs"
   },
   "devDependencies": {
     "@types/node": "22.10.2",
