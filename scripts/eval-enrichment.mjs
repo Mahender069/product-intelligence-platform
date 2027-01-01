@@ -2,7 +2,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { PrismaClient } from '../packages/db/node_modules/@prisma/client/index.js';
 import { classifyWithKeywords } from '../packages/core/dist/enrichment.js';
 import { createPhase9Repository } from '../packages/db/dist/index.js';
+import { loadEnvironment } from '../packages/shared/dist/index.js';
 
+loadEnvironment();
 const db = new PrismaClient();
 const workspace = await db.workspace.findFirst({ orderBy: { createdAt: 'asc' } });
 if (!workspace) throw new Error('No workspace found. Run pnpm seed first.');

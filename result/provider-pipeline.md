@@ -24,3 +24,5 @@ The existing 2,009 database chunks were also re-embedded with `pnpm embeddings:b
 ## Provider coverage
 
 Gemini and Grok adapters use their official OpenAI-compatible `/chat/completions` interfaces and require `LLM_API_KEY`. Their live calls were not attempted because credentials were not supplied. Ollama uses `/api/chat` for JSON generation and `/api/embed` for embeddings; both normal and streaming paths have automated tests.
+
+Historical note: this record describes an earlier live run when the local database had 2,009 chunks. Later local ingestion/evaluation activity brought the local database to 2,015 documents/chunks. The latest checks recorded in `test-results.md` did not make a new live LLM call.

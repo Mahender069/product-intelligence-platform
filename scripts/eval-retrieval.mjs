@@ -6,7 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { createDeterministicMlClient } from '../packages/core/dist/index.js';
 import { modeLists, reciprocalRankFusion } from '../packages/core/dist/index.js';
 import { createDb, createRetrievalRepository } from '../packages/db/dist/index.js';
+import { loadEnvironment } from '../packages/shared/dist/index.js';
 
+loadEnvironment();
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const datasetPath = path.join(root, 'evals', 'datasets', 'retrieval.jsonl');
 const reportPath = path.join(root, 'evals', 'reports', 'retrieval-latest.json');

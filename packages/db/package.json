@@ -10,7 +10,7 @@
     "prisma": "prisma",
     "generate": "prisma generate --schema=prisma/schema.prisma",
     "migrate": "prisma migrate deploy --schema=prisma/schema.prisma",
-    "seed": "node ../../scripts/seed.mjs"
+    "seed": "pnpm --filter @pip/shared build && pnpm --filter @pip/core build && node ../../scripts/seed.mjs"
   },
   "dependencies": {
     "@pip/core": "workspace:*",

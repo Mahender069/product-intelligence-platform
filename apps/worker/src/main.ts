@@ -1,15 +1,15 @@
 import amqp from 'amqplib';
-import { pino } from 'pino';
 import { createDb, createIngestionRepository, createPhase9Repository } from '@pip/db';
-import { loadConfig } from '@pip/shared';
+import { createLogger, loadConfig, loadEnvironment } from '@pip/shared';
 import { createHttpMlClient, createOllamaEmbeddingMlClient } from '@pip/core';
 import { consumeIngestion } from './consumers/ingestion.js';
 import { relayOutbox } from './outbox/relay.js';
 import { declareIngestionTopology } from './queue.js';
 import { consumePhase9 } from './consumers/phase9.js';
 
-const logger = pino();
+loadEnvironment();
 const config = loadConfig();
+const logger = createLogger(process.env, 'worker');
 // RabbitMQ 4 rejects the legacy AMQP default frame size used by amqplib.
 const rabbitUrl = new URL(config.RABBITMQ_URL);
 rabbitUrl.searchParams.set('frameMax', '131072');
@@ -25,16 +25,19 @@ const phase9 = createPhase9Repository(db);
 await consumeIngestion({
   repository,
   channel,
-  uploadDir: process.env.UPLOAD_DIR ?? './.data/uploads',
+  uploadDir: config.UPLOAD_DIR,
   ml,
+  logger,
 });
-await consumePhase9({ phase9, channel });
+await consumePhase9({ phase9, channel, logger });
 let relayInFlight: Promise<void> | undefined;
 const relay = async (): Promise<void> => {
   if (relayInFlight) return relayInFlight;
   relayInFlight = relayOutbox(db, confirmChannel)
-    .then(() => undefined)
-    .catch((error: unknown) => logger.error({ error }, 'outbox relay failed'))
+    .then((count) => {
+      if (count > 0) logger.info({ count }, 'outbox messages published');
+    })
+    .catch((error: unknown) => logger.error({ err: error }, 'outbox relay failed'))
     .finally(() => { relayInFlight = undefined; });
   return relayInFlight;
 };

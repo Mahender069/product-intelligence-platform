@@ -1,4 +1,5 @@
 export type Workspace = { workspaceId: string; name: string; role?: string };
+export type AuthSession = { user: { id?: string; email: string }; memberships: Workspace[] };
 export type Job = { id: string; status: string; totalItems?: number; processedItems?: number; failedItems?: number };
 export type Evidence = { ref: string; documentId: string; sourceType: string; externalId: string; title: string; occurredAt: string | null; snippet: string };
 export type QueryResult = { ref: string; columns: string[]; rows: unknown[][] };
@@ -16,12 +17,16 @@ async function api<T>(path: string, init: Parameters<typeof fetch>[1] = {}): Pro
     const body = await response.json().catch(() => null) as { error?: { message?: string } } | null;
     throw new Error(body?.error?.message ?? `Request failed (${response.status})`);
   }
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
 
 export const client = {
-  login: (email: string, password: string) => api<{ user: { email: string }; memberships: Workspace[] }>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
-  me: () => api<{ user: { email: string }; memberships: Workspace[] }>('/auth/me'),
+  login: (email: string, password: string) => api<AuthSession>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  register: (email: string, password: string) => api<AuthSession>('/auth/register', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  logout: () => api<void>('/auth/logout', { method: 'POST' }),
+  createWorkspace: (name: string) => api<{ workspace: { id: string; name: string } }>('/workspaces', { method: 'POST', body: JSON.stringify({ name }) }),
+  me: () => api<AuthSession>('/auth/me'),
   importSource: (workspaceId: string, sourceType: string, file: File) => {
     const form = new FormData(); form.append('file', file);
     return api<{ jobId: string }>(`/sources/${sourceType}/imports`, { method: 'POST', body: form, headers: { 'X-Workspace-Id': workspaceId } });

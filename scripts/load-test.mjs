@@ -3,7 +3,9 @@ import { performance } from 'node:perf_hooks';
 import { PrismaClient } from '../packages/db/node_modules/@prisma/client/index.js';
 import { createDeterministicMlClient } from '../packages/core/dist/index.js';
 import { createRetrievalRepository } from '../packages/db/dist/index.js';
+import { loadEnvironment } from '../packages/shared/dist/index.js';
 
+loadEnvironment();
 const db = new PrismaClient();
 const count = 10_000;
 const queries = 100;

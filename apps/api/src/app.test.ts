@@ -1,3 +1,4 @@
+import { pino } from 'pino';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.js';
@@ -18,6 +19,29 @@ describe('health endpoints', () => {
     const response = await request(createApp(environment)).get('/health');
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ status: 'ok' });
+  });
+
+  it('logs completed requests with a request id and omits cookies', async () => {
+    const lines: string[] = [];
+    const logger = pino(
+      { level: 'info' },
+      { write: (line: string) => { lines.push(line); } },
+    );
+    const response = await request(createApp(environment, { logger }))
+      .get('/health')
+      .set('X-Request-Id', 'test-request-1')
+      .set('Cookie', 'pip_session=secret-cookie');
+    expect(response.headers['x-request-id']).toBe('test-request-1');
+    const entry = lines
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+      .find((line) => line.msg === 'request completed');
+    expect(entry).toMatchObject({
+      requestId: 'test-request-1',
+      method: 'GET',
+      path: '/health',
+      statusCode: 200,
+    });
+    expect(JSON.stringify(entry)).not.toContain('secret-cookie');
   });
 
   it('reports unavailable dependencies as not ready', async () => {

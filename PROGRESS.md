@@ -9,11 +9,11 @@
 | 2 | Ingestion backbone | complete |
 | 3 | Processing and connectors | complete |
 | 4 | Hybrid retrieval | complete |
-| 5 | Evaluation harness | complete |
+| 5 | Evaluation harness | complete (independent label-review provenance not evidenced) |
 | 6 | Cited answers | complete |
 | 7 | Router and analytics | complete |
 | 8 | Web app | complete |
-| 9 | Enrichment and clustering | complete |
+| 9 | Enrichment and clustering | complete (report labels are rule-generated, not independently hand-labelled) |
 | 10 | Decision intelligence | complete |
 | 11 | Hardening and deploy | in progress |
 
@@ -104,3 +104,12 @@ provider tests, and a real compiled-service upload -> chunk -> embedding -> stre
 typecheck, unit tests (32 passed, 3 skipped), PostgreSQL integration (3 passed), ML pytest, mocked Playwright E2E,
 and live Ollama RAG pipeline (2 uploaded tickets, completed job, 2 evidence hits, 49 stream tokens, answered
 status). Gemini and Grok adapters are implemented but their live calls await user-provided keys.
+
+2027-01-01, 11 env/logging/auth follow-up, `.env` loading in shared (`loadEnvironment`: nearest `.env`,
+process env precedence, relative `UPLOAD_DIR` resolution), shared pino logger with redaction, API
+request-ID/request/error/auth logging, worker/script logging and upload-dir fix, rewritten `.env.example`,
+web registration/first-workspace/sign-out flow, login-able seeded demo user, Playwright registration test,
+and refreshed documentation. Verified by `pnpm lint`, `pnpm typecheck`, unit/logging/env tests,
+PostgreSQL integration, E2E, and a live register -> workspace -> `/auth/me` API flow. Public deployment,
+semantic retrieval baseline confirmation after seeding, and independent human review of evaluation
+labels remain open; the seeded demo password is local-demo-only.

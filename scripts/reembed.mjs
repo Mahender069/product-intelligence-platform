@@ -1,5 +1,7 @@
 import { PrismaClient } from '../packages/db/node_modules/@prisma/client/index.js';
+import { loadEnvironment } from '../packages/shared/dist/index.js';
 
+loadEnvironment();
 const db = new PrismaClient();
 const base = (process.env.EMBEDDING_BASE_URL ?? 'http://localhost:11434').replace(/\/$/, '');
 const model = process.env.EMBEDDING_MODEL ?? 'nomic-embed-text';

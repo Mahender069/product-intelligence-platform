@@ -23,3 +23,27 @@ test('login, import with progress, ask, and open a citation', async ({ page }) =
   await page.getByRole('button', { name: 'View query trace' }).click();
   await expect(page.locator('pre.trace')).toContainText('answered');
 });
+
+test('registers an account and creates its first workspace', async ({ page }) => {
+  let registered = false;
+  await page.route('**/api/v1/auth/me', async (route) => {
+    if (!registered) return void await route.fulfill({ status: 401, json: { error: { message: 'Login required' } } });
+    await route.fulfill({ json: { user: { email: 'new@example.com' }, memberships: [{ workspaceId: 'workspace-new', name: 'Acme Research', role: 'admin' }] } });
+  });
+  await page.route('**/api/v1/auth/register', async (route) => {
+    registered = true;
+    await route.fulfill({ status: 201, json: { user: { id: 'user-new', email: 'new@example.com' }, memberships: [] } });
+  });
+  await page.route('**/api/v1/workspaces', async (route) => {
+    await route.fulfill({ status: 201, json: { workspace: { id: 'workspace-new', name: 'Acme Research' } } });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create an account' }).click();
+  await page.getByLabel('Email').fill('new@example.com');
+  await page.getByLabel('Password', { exact: true }).fill('a-long-enough-password');
+  await page.getByLabel('Confirm password').fill('a-long-enough-password');
+  await page.getByLabel('Workspace name').fill('Acme Research');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { name: 'Ask the product' })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Acme Research' })).toBeAttached();
+});

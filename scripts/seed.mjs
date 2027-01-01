@@ -1,9 +1,13 @@
 import { createHash } from 'node:crypto';
 import { PrismaClient } from '../packages/db/node_modules/@prisma/client/index.js';
 import { generateDataset } from '../data/generator/index.mjs';
+import { hashPassword } from '../packages/core/dist/index.js';
+import { loadEnvironment } from '../packages/shared/dist/index.js';
 
+loadEnvironment();
 const db = new PrismaClient();
 const seed = globalThis.process.env.SEED ?? 'projectflow-demo';
+const demoPasswordHash = await hashPassword('projectflow-demo');
 const dataset = generateDataset(seed);
 const uuid = (name) => {
   const hex = createHash('sha256').update(`${seed}:${name}`).digest('hex').slice(0, 32);
@@ -25,7 +29,7 @@ try {
     await tx.membership.deleteMany(); await tx.user.deleteMany(); await tx.workspace.deleteMany();
     const workspaceId = uuid('workspace');
     const userId = uuid('user');
-    await tx.user.create({ data: { id: userId, email: 'demo@projectflow.local', passwordHash: 'seed-password-not-for-login' } });
+    await tx.user.create({ data: { id: userId, email: 'demo@projectflow.local', passwordHash: demoPasswordHash } });
     await tx.workspace.create({ data: { id: workspaceId, name: 'ProjectFlow Demo' } });
     await tx.membership.create({ data: { userId, workspaceId, role: 'admin' } });
     await tx.customer.createMany({ data: dataset.customers.map((customer) => ({ workspaceId, externalId: customer.external_id, name: customer.name, segment: customer.segment })) });

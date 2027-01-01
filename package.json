@@ -10,16 +10,16 @@
     "db:generate": "pnpm --filter @pip/db generate",
     "typecheck": "pnpm db:generate && tsc -b",
     "test": "vitest run",
-    "test:int": "vitest run --config vitest.integration.config.ts",
+    "test:int": "node --env-file-if-exists=.env ./node_modules/vitest/vitest.mjs run --config vitest.integration.config.ts",
     "test:e2e": "playwright test",
     "db:migrate": "pnpm --filter @pip/db migrate",
     "seed": "pnpm --filter @pip/db seed",
-    "embeddings:backfill": "node scripts/reembed.mjs"
+    "embeddings:backfill": "pnpm --filter @pip/shared build && node scripts/reembed.mjs"
     ,"eval:retrieval": "pnpm typecheck && node scripts/eval-retrieval.mjs"
     ,"eval:retrieval:check": "node scripts/check-retrieval-baseline.mjs"
     ,"eval:answers": "pnpm typecheck && node scripts/eval-answers.mjs"
-    ,"eval:enrichment": "pnpm --filter @pip/core build && pnpm --filter @pip/db build && node scripts/eval-enrichment.mjs"
-    ,"load:test": "pnpm --filter @pip/core build && pnpm --filter @pip/db build && node scripts/load-test.mjs"
+    ,"eval:enrichment": "pnpm --filter @pip/shared build && pnpm --filter @pip/core build && pnpm --filter @pip/db build && node scripts/eval-enrichment.mjs"
+    ,"load:test": "pnpm --filter @pip/shared build && pnpm --filter @pip/core build && pnpm --filter @pip/db build && node scripts/load-test.mjs"
   },
   "devDependencies": {
     "@types/node": "22.10.2",

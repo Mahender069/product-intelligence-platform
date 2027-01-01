@@ -1,7 +1,7 @@
 import { serialize } from 'cookie';
 import type { Router } from 'express';
 import { hashPassword, signSession, verifyPassword } from '@pip/core';
-import { loginSchema, registerSchema } from '@pip/shared';
+import { loginSchema, registerSchema, type Logger } from '@pip/shared';
 import type { AuthRepository } from '@pip/db';
 import { requireUser } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rate-limit.js';
@@ -20,6 +20,7 @@ export function registerAuthRoutes(
   repository: AuthRepository,
   jwtSecret: string,
   secureCookie = false,
+  logger?: Logger,
 ): void {
   const authLimit = rateLimit({ windowMs: 60_000, max: 10 });
   router.post('/auth/register', authLimit, async (request, response) => {
@@ -43,6 +44,7 @@ export function registerAuthRoutes(
       'Set-Cookie',
       sessionCookie(await signSession({ userId: user.id }, jwtSecret), secureCookie),
     );
+    logger?.info({ userId: user.id }, 'auth registered');
     response.status(201).json({ user: { id: user.id, email: user.email }, memberships: [] });
   });
 
@@ -56,17 +58,20 @@ export function registerAuthRoutes(
     if (
       !user ||
       !(await verifyPassword(parsed.data.password, user.passwordHash))
-    )
+    ) {
+      logger?.warn('auth login failed');
       return void response.status(401).json({
         error: {
           code: 'INVALID_CREDENTIALS',
           message: 'Invalid email or password',
         },
       });
+    }
     response.setHeader(
       'Set-Cookie',
       sessionCookie(await signSession({ userId: user.id }, jwtSecret), secureCookie),
     );
+    logger?.info({ userId: user.id }, 'auth logged in');
     const memberships = await repository.listMemberships(user.id);
     response.json({
       user: { id: user.id, email: user.email },

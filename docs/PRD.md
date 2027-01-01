@@ -8,8 +8,8 @@ A product manager cannot read it all, so prioritisation relies on memory and who
 | Role | Can |
 |---|---|
 | admin | Manage members, import data, everything below |
-| pm | Import data, ask questions, edit clusters and metadata, see restricted documents |
-| viewer | Ask questions and read non-restricted documents |
+| pm | Import data, ask questions, run enrichment/clustering and manage cluster labels/members, see restricted documents |
+| viewer | Ask questions and read non-restricted documents, clusters and reports |
 
 ## Core questions the product must answer
 1. Why are customers unhappy with notifications, and what should we prioritise?

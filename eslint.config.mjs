@@ -9,6 +9,10 @@ export default [
     ignores: ['**/dist/**', '**/node_modules/**'],
   },
   {
+    files: ['**/*.{js,mjs,cjs}'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     files: ['**/*.ts'],
     languageOptions: { parser: tsParser, globals: globals.node },
     plugins: { '@typescript-eslint': tseslint },
