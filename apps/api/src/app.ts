@@ -42,6 +42,7 @@ export function createApp(
   const phase9 = createPhase9Repository(db);
   const decisions = createDecisionRepository(db);
   const app = express();
+  if (config.NODE_ENV === 'production') app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
   app.use((request, response, next) => {
@@ -70,7 +71,14 @@ export function createApp(
       .json({ status: ready ? 'ready' : 'not_ready', checks });
   });
   const router = express.Router();
-  registerAuthRoutes(router, auth, config.JWT_SECRET);
+  app.use((_request, response, next) => {
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('X-Frame-Options', 'DENY');
+    response.setHeader('Referrer-Policy', 'same-origin');
+    response.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'");
+    next();
+  });
+  registerAuthRoutes(router, auth, config.JWT_SECRET, config.NODE_ENV === 'production');
   registerWorkspaceRoutes(router, config.JWT_SECRET, auth, workspaces);
   registerIngestionRoutes(
     router,

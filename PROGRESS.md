@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 10 (complete)
+**Current phase:** 11 (in progress)
 
 | Phase | Name | Status |
 |---|---|---|
@@ -15,7 +15,7 @@
 | 8 | Web app | complete |
 | 9 | Enrichment and clustering | complete |
 | 10 | Decision intelligence | complete |
-| 11 | Hardening and deploy | todo |
+| 11 | Hardening and deploy | in progress |
 
 ## Handoff log
 Newest first. Format: date, phase, done, verified by, next, known issues.
@@ -91,3 +91,9 @@ rerun-safety check showing 200 reviewed categories and 2,003 source modules pres
 decision query route with original request, decision, reason, cited evidence, related feedback, and conservative
 constraintStillRelevant handling. Verified by pnpm lint, pnpm typecheck, pnpm test (27 passed, 3 skipped),
 and PostgreSQL-backed pnpm test:int (3 passed).
+
+2027-01-01, 11, API rate limits, production-safe cookies, security headers, PDF page cap, dependency upgrades,
+high-severity audit gate, disposable 10k-document load test, committed load/audit reports, and README architecture
+and measured results. Verified by pnpm lint, pnpm typecheck, pnpm test (28 passed, 3 skipped), pnpm load:test
+(10,000 documents, 100 queries, 0 failures, p50 165.5 ms, p95 284.4 ms, 5.15 queries/s), and pnpm audit
+--prod --audit-level high. Public deployment remains blocked pending host, DNS/TLS and credentials.

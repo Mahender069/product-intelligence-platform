@@ -4,12 +4,13 @@ import { hashPassword, signSession, verifyPassword } from '@pip/core';
 import { loginSchema, registerSchema } from '@pip/shared';
 import type { AuthRepository } from '@pip/db';
 import { requireUser } from '../middleware/auth.js';
+import { rateLimit } from '../middleware/rate-limit.js';
 
-const sessionCookie = (token: string): string =>
+const sessionCookie = (token: string, secure: boolean): string =>
   serialize('pip_session', token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: false,
+    secure,
     path: '/',
     maxAge: 60 * 60 * 24 * 7,
   });
@@ -18,8 +19,10 @@ export function registerAuthRoutes(
   router: Router,
   repository: AuthRepository,
   jwtSecret: string,
+  secureCookie = false,
 ): void {
-  router.post('/auth/register', async (request, response) => {
+  const authLimit = rateLimit({ windowMs: 60_000, max: 10 });
+  router.post('/auth/register', authLimit, async (request, response) => {
     const parsed = registerSchema.safeParse(request.body);
     if (!parsed.success)
       return void response.status(400).json({
@@ -38,12 +41,12 @@ export function registerAuthRoutes(
     );
     response.setHeader(
       'Set-Cookie',
-      sessionCookie(await signSession({ userId: user.id }, jwtSecret)),
+      sessionCookie(await signSession({ userId: user.id }, jwtSecret), secureCookie),
     );
     response.status(201).json({ user: { id: user.id, email: user.email } });
   });
 
-  router.post('/auth/login', async (request, response) => {
+  router.post('/auth/login', authLimit, async (request, response) => {
     const parsed = loginSchema.safeParse(request.body);
     if (!parsed.success)
       return void response
@@ -62,18 +65,18 @@ export function registerAuthRoutes(
       });
     response.setHeader(
       'Set-Cookie',
-      sessionCookie(await signSession({ userId: user.id }, jwtSecret)),
+      sessionCookie(await signSession({ userId: user.id }, jwtSecret), secureCookie),
     );
     response.json({ user: { id: user.id, email: user.email } });
   });
 
-  router.post('/auth/logout', (_request, response) => {
+  router.post('/auth/logout', authLimit, (_request, response) => {
     response.setHeader(
       'Set-Cookie',
       serialize('pip_session', '', {
         httpOnly: true,
         sameSite: 'lax',
-        secure: false,
+        secure: secureCookie,
         path: '/',
         maxAge: 0,
       }),

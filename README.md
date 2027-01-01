@@ -35,3 +35,36 @@ See `DOCS.md`.
 
 ## Data notice
 All ProjectFlow data is synthetic. Report metrics as measured on synthetic data.
+
+## Phase 11 hardening and measured load
+
+The API applies auth, query and import rate limits, rejects JSON bodies over 1 MiB, limits uploads to
+20 MiB and imports to 20,000 rows, caps PDF extraction at 200 pages, uses security response headers,
+and enables secure session cookies in production. The production dependency audit has no high-severity
+findings; its committed result is [dependency-audit.json](evals/reports/dependency-audit.json).
+
+The reproducible load command is `pnpm load:test`. It creates a temporary workspace with 10,000 documents,
+runs 100 local retrieval queries, writes [load-10k.json](evals/reports/load-10k.json), and removes the
+workspace afterward. The committed synthetic run measured:
+
+| Documents | Queries | p50 | p95 | Throughput | Failures | Cost/query |
+|---:|---:|---:|---:|---:|---:|---:|
+| 10,000 | 100 | 165.5 ms | 284.4 ms | 5.15 queries/s | 0 | $0.00 |
+
+Cost is zero because this is a retrieval-only local test and makes no paid LLM calls. A public deployment
+is not claimed here: it requires a selected host, DNS/TLS configuration and deployment credentials. The
+documented production shape is one VM with Docker Compose behind a TLS reverse proxy.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Browser --> API[Express API]
+  API --> Core[packages/core]
+  API --> DB[(PostgreSQL + pgvector)]
+  API --> Queue[RabbitMQ outbox]
+  Queue --> Worker[Worker consumers]
+  Worker --> DB
+  Worker --> ML[FastAPI ML service]
+  API --> ML
+```

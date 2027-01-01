@@ -1,0 +1,13 @@
+{
+  "generatedAt": "2027-01-01T06:57:32.154Z",
+  "startedAt": "2027-01-01T06:56:55.689Z",
+  "documents": 10000,
+  "queries": 100,
+  "p50Ms": 165.50049999999828,
+  "p95Ms": 284.35849999999846,
+  "throughputQueriesPerSecond": 5.154212836838182,
+  "failures": 0,
+  "costPerQueryUsd": 0,
+  "costNote": "Retrieval-only local load test; no paid LLM calls were made.",
+  "cleanup": "The temporary workspace is deleted in finally."
+}
