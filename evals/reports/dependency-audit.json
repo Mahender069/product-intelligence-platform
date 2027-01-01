@@ -1,0 +1,13 @@
+{
+  "generatedAt": "2027-01-01",
+  "command": "pnpm audit --prod --audit-level high",
+  "status": "passed",
+  "high": 0,
+  "moderate": 5,
+  "low": 1,
+  "fixesApplied": [
+    "multer 2.0.2 -> 2.5.0",
+    "zod 3.24.1 -> 4.6.7"
+  ],
+  "note": "The audit gate passes at high severity. Remaining low/moderate advisories are recorded for the next dependency maintenance cycle."
+}

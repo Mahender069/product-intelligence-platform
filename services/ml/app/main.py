@@ -3,7 +3,7 @@ from io import BytesIO
 import math
 import re
 
-from fastapi import FastAPI, File, UploadFile
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from pypdf import PdfReader
 from pydantic import BaseModel, Field
 
@@ -52,7 +52,10 @@ def rerank(request: RerankRequest) -> RerankResponse:
 async def pdf_text(file: UploadFile = File(...)) -> dict[str, list[str]]:
     data = await file.read()
     try:
-        pages = [(page.extract_text() or "").strip() for page in PdfReader(BytesIO(data)).pages]
+        reader = PdfReader(BytesIO(data))
+        if len(reader.pages) > 200:
+            raise HTTPException(status_code=413, detail="PDF exceeds the 200 page limit")
+        pages = [(page.extract_text() or "").strip() for page in reader.pages]
         return {"pages": pages}
     except Exception:
         text = data.decode("latin1", errors="ignore")

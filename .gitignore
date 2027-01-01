@@ -5,6 +5,7 @@ dist/
 .pytest_cache/
 __pycache__/
 .venv/
+*.egg-info/
 coverage/
 *.log
 evals/reports/*.json

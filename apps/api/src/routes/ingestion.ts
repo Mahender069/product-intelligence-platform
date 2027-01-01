@@ -7,6 +7,7 @@ import type { CustomerRepository, IngestionRepository } from '@pip/db';
 import { parseCsv } from '@pip/core';
 import type { SourceType } from '@pip/shared';
 import { requireRole, requireScope } from '../middleware/auth.js';
+import { rateLimit } from '../middleware/rate-limit.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -23,9 +24,11 @@ export function registerIngestionRoutes(
 ): void {
   const scoped = requireScope(jwtSecret, findMembership);
   const pm = requireRole('admin', 'pm');
+  const importLimit = rateLimit({ windowMs: 60_000, max: 30 });
 
   router.post(
     '/sources/:sourceType/imports',
+    importLimit,
     scoped,
     pm,
     upload.single('file'),
@@ -69,6 +72,7 @@ export function registerIngestionRoutes(
 
   router.post(
     '/customers/import',
+    importLimit,
     scoped,
     pm,
     upload.single('file'),

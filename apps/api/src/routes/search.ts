@@ -3,10 +3,12 @@ import { answerPrompt, buildContext, fallbackPlan, modeLists, plannerPrompt, rec
 import { decisionResponseSchema, queryRequestSchema, searchRequestSchema, type QueryFilters, type QueryPlan } from '@pip/shared';
 import type { AnalyticsRepository, DecisionRepository, QueryRunRepository, RetrievalRepository } from '@pip/db';
 import { requireScope } from '../middleware/auth.js';
+import { rateLimit } from '../middleware/rate-limit.js';
 
 export function registerSearchRoutes(router: Router, jwtSecret: string, findMembership: Parameters<typeof requireScope>[1], retrieval: RetrievalRepository, ml: MlClient, llm?: LlmClient, queryRuns?: QueryRunRepository, analytics?: AnalyticsRepository, decisions?: DecisionRepository): void {
   const scoped = requireScope(jwtSecret, findMembership);
-  router.post('/search', scoped, async (request, response) => {
+  const queryLimit = rateLimit({ windowMs: 60_000, max: 60 });
+  router.post('/search', queryLimit, scoped, async (request, response) => {
     const parsed = searchRequestSchema.safeParse(request.body);
     if (!parsed.success) return void response.status(400).json({ error: { code: 'INVALID_SEARCH', message: 'Invalid search request', details: parsed.error.flatten() } });
     const { query, mode, filters } = parsed.data;
@@ -27,7 +29,7 @@ export function registerSearchRoutes(router: Router, jwtSecret: string, findMemb
     response.json({ mode, degraded, results: evidence, appliedFilters: filters });
   });
 
-  router.post('/query', scoped, async (request, response) => {
+  router.post('/query', queryLimit, scoped, async (request, response) => {
     const parsed = queryRequestSchema.safeParse(request.body);
     if (!parsed.success) return void response.status(400).json({ error: { code: 'INVALID_QUERY', message: 'Invalid query request', details: parsed.error.flatten() } });
     if (!llm || !queryRuns) return void response.status(503).json({ error: { code: 'QUERY_UNAVAILABLE', message: 'Query service is not configured' } });

@@ -13,5 +13,5 @@ export const workspaceSchema = z.object({
   name: z.string().trim().min(1).max(120),
 });
 export const roleSchema = z.enum(['admin', 'pm', 'viewer']);
-export type Role = z.infer<typeof roleSchema>;
+export type Role = 'admin' | 'pm' | 'viewer';
 export type SessionClaims = { userId: string };
