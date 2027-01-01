@@ -216,6 +216,7 @@ async function processOne(
         });
         if (!existing.productModule || !existing.issueCategory)
           await tx.outbox.create({ data: { routingKey: 'ingest.enrich', payload: { workspaceId, documentIds: [existing.id] } } });
+        if (sourceType === 'decision_record') await upsertDecision(tx, workspaceId, existing.id, normalized);
         return;
       }
       const document = existing
@@ -236,6 +237,7 @@ async function processOne(
         where: { id: itemId },
         data: { status: 'processed', documentId: document.id },
       });
+      if (sourceType === 'decision_record') await upsertDecision(tx, workspaceId, document.id, normalized);
       if (!document.productModule || !document.issueCategory)
         await tx.outbox.create({ data: { routingKey: 'ingest.enrich', payload: { workspaceId, documentIds: [document.id] } } });
     } catch (error) {
@@ -254,6 +256,18 @@ async function processOne(
       throw error;
     }
   });
+}
+
+async function upsertDecision(tx: Prisma.TransactionClient, workspaceId: string, documentId: string, document: NormalizedDocument): Promise<void> {
+  const existing = await tx.decision.findFirst({ where: { workspaceId, documentId } });
+  const data = { workspaceId, documentId, featureKey: document.decisionFeatureKey ?? document.externalId, title: document.title, status: decisionStatus(document.raw), reason: document.decisionReason ?? 'not recorded', constraints: document.decisionConstraints ?? [], decidedAt: document.occurredAt };
+  if (existing) await tx.decision.update({ where: { id: existing.id }, data });
+  else await tx.decision.create({ data });
+}
+
+function decisionStatus(raw: unknown): 'approved' | 'postponed' | 'rejected' | 'planned' | 'shipped' {
+  const value = typeof raw === 'object' && raw !== null && 'status' in raw ? raw.status : 'planned';
+  return value === 'approved' || value === 'postponed' || value === 'rejected' || value === 'planned' || value === 'shipped' ? value : 'planned';
 }
 
 function documentData(

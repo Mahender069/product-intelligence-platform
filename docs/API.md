@@ -35,6 +35,10 @@ checked against membership.
 | PATCH | /clusters/:id | pm | rename, merge, move members |
 | GET | /decisions | any | filter by feature, status |
 
+Decision queries return `decision` with `originalRequest`, `decision`, `reason`, `evidence`,
+`relatedFeedback`, and `constraintStillRelevant`. The latter is `unknown` unless later evidence
+explicitly supports a different value.
+
 ## POST /query
 ```json
 { "question": "Why are customers unhappy with notifications?",

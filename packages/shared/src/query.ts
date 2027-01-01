@@ -25,3 +25,22 @@ export type QuerySpec = z.infer<typeof querySpecSchema>;
 export type QueryPlan = z.infer<typeof queryPlanSchema>;
 export type QueryRange = z.infer<typeof rangeSchema>;
 export type QueryFilters = RetrievalFilters;
+
+export const constraintStatusSchema = z.enum(['yes', 'no', 'unknown']);
+export const decisionRelatedFeedbackSchema = z.object({
+  ref: z.string().regex(/^S[1-9][0-9]*$/),
+  documentId: z.string().uuid(),
+  externalId: z.string(),
+  title: z.string(),
+  occurredAt: z.string().nullable(),
+  snippet: z.string(),
+});
+export const decisionResponseSchema = z.object({
+  originalRequest: z.string(),
+  decision: z.string(),
+  reason: z.string(),
+  evidence: z.array(z.string().regex(/^S[1-9][0-9]*$/)),
+  relatedFeedback: z.array(decisionRelatedFeedbackSchema),
+  constraintStillRelevant: constraintStatusSchema,
+});
+export type DecisionResponse = z.infer<typeof decisionResponseSchema>;

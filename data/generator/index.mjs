@@ -15,7 +15,7 @@ export function generateDataset(seed = 'projectflow-demo', counts = {}) {
   const documents = [
     { sourceType: 'product_doc', externalId: 'DOC-NOTIFICATIONS', title: 'Notifications guide', body: '# Delivery\nNotifications retry when delivery fails.\n\n# Rules\nCustom notification rules are supported.', occurredAt: '2026-09-20T00:00:00.000Z', productModule: 'notifications', restricted: false },
     { sourceType: 'release_note', externalId: 'REL-2026-09', title: '2026.09', body: 'September release improves collaboration and notifications.', occurredAt: '2026-09-01T00:00:00.000Z', productModule: 'notifications', restricted: false },
-    { sourceType: 'decision_record', externalId: 'DEC-BULK-EXPORT', title: 'Bulk export capacity', body: 'Bulk export is postponed because queue capacity is constrained.', occurredAt: '2026-09-25T00:00:00.000Z', productModule: 'reporting', restricted: false },
+    { sourceType: 'decision_record', externalId: 'DEC-BULK-EXPORT', featureKey: 'bulk_export', title: 'Bulk export capacity', status: 'postponed', reason: 'Queue capacity is constrained.', constraints: ['queue capacity'], body: 'Bulk export is postponed because queue capacity is constrained.', occurredAt: '2026-09-25T00:00:00.000Z', productModule: 'reporting', restricted: false },
   ];
   for (const ticket of tickets) documents.push({ sourceType: 'support_ticket', externalId: ticket.ticket_id, title: ticket.subject, body: ticket.message, occurredAt: ticket.created_at, productModule: ticket.product_module, restricted: false });
   for (const item of feedback) documents.push({ sourceType: 'feedback', externalId: item.feedback_id, title: item.title, body: item.text, occurredAt: item.created_at, productModule: item.product_module, restricted: false });

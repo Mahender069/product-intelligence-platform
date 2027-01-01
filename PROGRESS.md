@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 9 (complete)
+**Current phase:** 10 (complete)
 
 | Phase | Name | Status |
 |---|---|---|
@@ -14,7 +14,7 @@
 | 7 | Router and analytics | complete |
 | 8 | Web app | complete |
 | 9 | Enrichment and clustering | complete |
-| 10 | Decision intelligence | todo |
+| 10 | Decision intelligence | complete |
 | 11 | Hardening and deploy | todo |
 
 ## Handoff log
@@ -86,3 +86,8 @@ records; report saved to evals/reports/enrichment.json and enrichment_reports. E
 cluster purity 0.25 after disjoint cluster assignment correction. Verified by pnpm lint, pnpm typecheck,
 pnpm test (24 passed, 2 skipped), and
 rerun-safety check showing 200 reviewed categories and 2,003 source modules preserved.
+
+2027-01-01, 10, decision-record parsing/upsert into decisions, tenant- and role-scoped decision listing,
+decision query route with original request, decision, reason, cited evidence, related feedback, and conservative
+constraintStillRelevant handling. Verified by pnpm lint, pnpm typecheck, pnpm test (27 passed, 3 skipped),
+and PostgreSQL-backed pnpm test:int (3 passed).
