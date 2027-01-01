@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2027-01-01T06:17:23.709Z",
+  "generatedAt": "2027-01-01T06:25:43.488Z",
   "workspaceId": "eecd4df1-b455-4ceb-8aef-c9f240201f59",
   "itemCount": 200,
   "sample": "100 support tickets and 100 feedback records",
   "enrichmentAccuracy": 1,
-  "clusterPurity": 0.12142857142857143,
+  "clusterPurity": 0.25,
   "labels": [
     {
       "documentId": "2663d2c6-92d6-47e9-b95b-899c2dc3cb98",

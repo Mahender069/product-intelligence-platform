@@ -6,7 +6,7 @@ export function clusterVectors(items: Array<{ id: string; vector: number[] }>, t
   const similarity = (a: number[], b: number[]) => a.reduce((sum, value, index) => sum + value * (b[index] ?? 0), 0);
   for (const item of items) {
     if (seen.has(item.id)) continue;
-    const members = items.filter((candidate) => similarity(item.vector, candidate.vector) >= threshold).map((candidate) => candidate.id);
+    const members = items.filter((candidate) => !seen.has(candidate.id) && similarity(item.vector, candidate.vector) >= threshold).map((candidate) => candidate.id);
     if (members.length > 1) {
       members.forEach((id) => seen.add(id));
       clusters.push({ id: `cluster-${clusters.length + 1}`, memberIds: members });

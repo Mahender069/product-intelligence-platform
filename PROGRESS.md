@@ -83,5 +83,6 @@ pnpm test:e2e (1 passed), and pnpm test. Next Phase 9 enrichment and clustering.
 exclusion, human label carry-forward and cluster edit routes, plus saved 200-item enrichment/purity reports.
 Database migration 0003 applied on PostgreSQL at localhost:55433. Reviewed 100 support tickets and 100 feedback
 records; report saved to evals/reports/enrichment.json and enrichment_reports. Enrichment accuracy 1.0,
-cluster purity 0.1214285714. Verified by pnpm lint, pnpm typecheck, pnpm test (23 passed, 2 skipped), and
+cluster purity 0.25 after disjoint cluster assignment correction. Verified by pnpm lint, pnpm typecheck,
+pnpm test (24 passed, 2 skipped), and
 rerun-safety check showing 200 reviewed categories and 2,003 source modules preserved.
