@@ -27,5 +27,5 @@ export async function relayOutbox(
       });
     }
     return rows.length;
-  });
+  }, { maxWait: 10_000, timeout: 60_000 });
 }

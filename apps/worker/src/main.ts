@@ -29,14 +29,17 @@ await consumeIngestion({
   ml,
 });
 await consumePhase9({ phase9, channel });
-const relayTimer = setInterval(
-  () =>
-    void relayOutbox(db, confirmChannel).catch((error: unknown) =>
-      logger.error({ error }, 'outbox relay failed'),
-    ),
-  500,
-);
-await relayOutbox(db, confirmChannel);
+let relayInFlight: Promise<void> | undefined;
+const relay = async (): Promise<void> => {
+  if (relayInFlight) return relayInFlight;
+  relayInFlight = relayOutbox(db, confirmChannel)
+    .then(() => undefined)
+    .catch((error: unknown) => logger.error({ error }, 'outbox relay failed'))
+    .finally(() => { relayInFlight = undefined; });
+  return relayInFlight;
+};
+const relayTimer = setInterval(() => void relay(), 500);
+await relay();
 logger.info(
   { prefetch: config.WORKER_PREFETCH },
   'worker connected to rabbitmq',
