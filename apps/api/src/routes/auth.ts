@@ -43,7 +43,7 @@ export function registerAuthRoutes(
       'Set-Cookie',
       sessionCookie(await signSession({ userId: user.id }, jwtSecret), secureCookie),
     );
-    response.status(201).json({ user: { id: user.id, email: user.email } });
+    response.status(201).json({ user: { id: user.id, email: user.email }, memberships: [] });
   });
 
   router.post('/auth/login', authLimit, async (request, response) => {
@@ -67,7 +67,15 @@ export function registerAuthRoutes(
       'Set-Cookie',
       sessionCookie(await signSession({ userId: user.id }, jwtSecret), secureCookie),
     );
-    response.json({ user: { id: user.id, email: user.email } });
+    const memberships = await repository.listMemberships(user.id);
+    response.json({
+      user: { id: user.id, email: user.email },
+      memberships: memberships.map((membership) => ({
+        workspaceId: membership.workspaceId,
+        name: membership.workspace.name,
+        role: membership.role,
+      })),
+    });
   });
 
   router.post('/auth/logout', authLimit, (_request, response) => {
