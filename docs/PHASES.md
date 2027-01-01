@@ -77,8 +77,8 @@ invalid planner output falls back to rag.
 
 ## Phase 8: Web app
 **Read first:** API
-- [ ] Login, imports with progress, Ask with citations and source drawer, charts, trace view
-- [ ] Loading, empty, error and degraded states
+- [x] Login, imports with progress, Ask with citations and source drawer, charts, trace view
+- [x] Loading, empty, error and degraded states
 
 **Accept:** Playwright: login -> import -> ask -> open a citation.
 
