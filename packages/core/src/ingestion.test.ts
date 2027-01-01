@@ -54,7 +54,7 @@ describe('phase 3 connectors and chunking', () => {
     expect(decision.externalId).toBe('DEC-1');
     const ml = createDeterministicMlClient();
     const embedded = await ml.embed(['title\nbody'], 'passage');
-    expect(embedded.vectors[0]).toHaveLength(384);
+    expect(embedded.vectors[0]).toHaveLength(768);
     expect(await ml.tokenize(['one two three'])).toEqual([3]);
   });
 });

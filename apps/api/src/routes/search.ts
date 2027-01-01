@@ -79,6 +79,30 @@ export function registerSearchRoutes(router: Router, jwtSecret: string, findMemb
       await queryRuns.finish(run.id, { retrieved: publicEvidence, answer, status: 'insufficient_evidence', degraded: degraded.length > 0, latencyMs: { total: Date.now() - started } });
       return void response.json({ runId: run.id, route: plan.route, status: 'insufficient_evidence', degraded, blocks: answer.blocks, evidence: publicEvidence, results, appliedFilters });
     }
+    if (request.header('accept')?.includes('text/event-stream') && llm.stream) {
+      response.status(200).set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+      response.flushHeaders();
+      response.write(`event: meta\ndata: ${JSON.stringify({ runId: run.id, route: plan.route, evidence: publicEvidence, results, appliedFilters })}\n\n`);
+      let generated = '';
+      try {
+        const evidenceText = evidence.map((item) => `${item.ref} [${item.sourceType}/${item.externalId}] ${item.title}: ${item.text}`).join('\n');
+        const resultsText = results.map((result) => `${result.ref} ${result.columns.join(',')}: ${JSON.stringify(result.rows)}`).join('\n');
+        for await (const token of llm.stream(answerPrompt.render(question, evidenceText, resultsText))) {
+          generated += token;
+          response.write(`event: token\ndata: ${JSON.stringify(token)}\n\n`);
+        }
+        const streamedAnswer = validateAnswer(JSON.parse(generated));
+        const checked = verifyCitations(streamedAnswer, new Set([...evidence.map((item) => item.ref), ...results.map((item) => item.ref)]));
+        const status = checked.answer.insufficient ? 'insufficient_evidence' : checked.partial ? 'partial' : 'answered';
+        await queryRuns.finish(run.id, { retrieved: publicEvidence, answer: checked.answer, status, degraded: degraded.length > 0, latencyMs: { total: Date.now() - started } });
+        response.write(`event: done\ndata: ${JSON.stringify({ runId: run.id, route: plan.route, status, degraded, blocks: checked.answer.blocks, evidence: publicEvidence, results, appliedFilters })}\n\n`);
+      } catch {
+        await queryRuns.finish(run.id, { retrieved: publicEvidence, status: 'evidence_only', degraded: true, latencyMs: { total: Date.now() - started } });
+        response.write(`event: done\ndata: ${JSON.stringify({ runId: run.id, route: plan.route, status: 'evidence_only', degraded: [...degraded, 'llm'], blocks: [], evidence: publicEvidence, results, appliedFilters })}\n\n`);
+      }
+      response.end();
+      return;
+    }
     let answer: ReturnType<typeof validateAnswer>;
     let completion: Awaited<ReturnType<LlmClient['answer']>> | undefined;
     try {

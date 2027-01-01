@@ -181,7 +181,7 @@ async function processOne(
     const embeddedTokenCounts = await ml.tokenize(embeddedTexts);
     if (tokenCounts.some((count) => count > 400) || embeddedTokenCounts.some((count) => count > 512)) throw new Error('Chunk exceeds ML model limit');
     embeddings = await ml.embed(embeddedTexts, 'passage');
-    if (embeddings.vectors.length !== chunks.length || embeddings.vectors.some((vector) => vector.length !== 384)) throw new Error('ML returned invalid embedding dimensions');
+    if (embeddings.vectors.length !== chunks.length || embeddings.vectors.some((vector) => vector.length !== 768)) throw new Error('ML returned invalid embedding dimensions; expected 768');
   } catch (error) {
     if (isPermanent(error)) {
       await db.jobItem.update({ where: { id: itemId }, data: { status: 'failed', errorCode: 'INVALID_ROW', errorMessage: error instanceof Error ? error.message : 'Invalid row' } });

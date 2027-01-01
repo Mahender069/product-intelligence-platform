@@ -123,5 +123,5 @@ describeIntegration('support ticket ingestion repository', () => {
       (await db.ingestionJob.findUniqueOrThrow({ where: { id: badJob.id } }))
         .status,
     ).toBe('completed_with_errors');
-  }, 120000);
+  }, 240000);
 });

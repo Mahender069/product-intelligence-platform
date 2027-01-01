@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { client, type Evidence, type Job, type QueryResponse, type QueryResult, type Workspace } from './api.js';
+import { client, type AuthSession, type Evidence, type Job, type QueryResponse, type QueryResult, type Workspace } from './api.js';
 
 type Source = { kind: 'evidence'; item: Evidence } | { kind: 'result'; item: QueryResult };
 
@@ -8,7 +8,6 @@ export function App() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [workspaceId, setWorkspaceId] = useState('');
   const [authLoading, setAuthLoading] = useState(true);
-  const [authError, setAuthError] = useState('');
   const [query, setQuery] = useState<QueryResponse | null>(null);
   const [source, setSource] = useState<Source | null>(null);
   const [trace, setTrace] = useState<Record<string, unknown> | null>(null);
@@ -17,11 +16,13 @@ export function App() {
 
   useEffect(() => { client.me().then((value) => { setUser(value.user); setWorkspaces(value.memberships); setWorkspaceId(value.memberships[0]?.workspaceId ?? ''); }).catch(() => undefined).finally(() => setAuthLoading(false)); }, []);
 
+  const applySession = (value: AuthSession) => { setUser(value.user); setWorkspaces(value.memberships); setWorkspaceId(value.memberships[0]?.workspaceId ?? ''); };
   if (authLoading) return <StatePanel label="Loading your workspace…" testId="loading-state" />;
-  if (!user) return <Login onSuccess={(value) => { setUser(value.user); setWorkspaces(value.memberships); setWorkspaceId(value.memberships[0]?.workspaceId ?? ''); }} error={authError} setError={setAuthError} />;
+  if (!user) return <AuthScreen onSuccess={applySession} />;
+  if (!workspaces.length) return <WorkspaceSetup onSuccess={applySession} />;
   const workspace = workspaces.find((item) => item.workspaceId === workspaceId);
   return <div className="app-shell">
-    <header className="topbar"><div className="brand"><span className="brand-mark">P</span><div><strong>ProjectFlow</strong><span>product intelligence</span></div></div><div className="user-pill">{user.email}</div></header>
+    <header className="topbar"><div className="brand"><span className="brand-mark">P</span><div><strong>ProjectFlow</strong><span>product intelligence</span></div></div><div className="user-actions"><span className="user-pill">{user.email}</span><button className="text-button" onClick={async () => { try { await client.logout(); } finally { setUser(null); setWorkspaces([]); setWorkspaceId(''); setQuery(null); setSource(null); setTrace(null); } }}>Sign out</button></div></header>
     <main className="layout">
     <aside className="sidebar"><p className="eyebrow">Workspace</p><select aria-label="Workspace" value={workspaceId} onChange={(event) => setWorkspaceId(event.target.value)}>{workspaces.map((item) => <option key={item.workspaceId} value={item.workspaceId}>{item.name}</option>)}</select><nav><a className="active" href="#ask">Ask intelligence</a><a href="#import">Import sources</a><a href="#trace">Query traces</a></nav><div className="sidebar-foot"><span className="status-dot" /> Evidence-backed answers</div></aside>
       <section className="content"><div className="page-heading"><div><p className="eyebrow">{workspace?.name ?? 'Workspace'}</p><h1>Ask the product</h1><p className="lede">Turn customer signals into a clear, cited answer.</p></div><ImportPanel workspaceId={workspaceId} onError={setAppError} /></div>
@@ -34,10 +35,55 @@ export function App() {
   </div>;
 }
 
-function Login({ onSuccess, error, setError }: { onSuccess: (value: { user: { email: string }; memberships: Workspace[] }) => void; error: string; setError: (value: string) => void }) {
-  const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [loading, setLoading] = useState(false);
-  async function submit(event: React.FormEvent) { event.preventDefault(); setLoading(true); setError(''); try { onSuccess(await client.login(email, password)); } catch (caught) { setError(caught instanceof Error ? caught.message : 'Login failed'); } finally { setLoading(false); } }
-  return <main className="auth-page"><form className="auth-card" onSubmit={submit}><span className="brand-mark large">P</span><p className="eyebrow">PROJECTFLOW INTELLIGENCE</p><h1>Welcome back</h1><p className="lede">Sign in to explore your customer evidence.</p>{error && <div className="alert error" role="alert">{error}</div>}<label>Email<input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label><label>Password<input required type="password" value={password} onChange={(event) => setPassword(event.target.value)} /></label><button className="primary wide" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}</button></form></main>;
+function AuthScreen({ onSuccess }: { onSuccess: (value: AuthSession) => void }) {
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [workspaceName, setWorkspaceName] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  function switchMode(next: 'login' | 'register') { setMode(next); setError(''); }
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setError('');
+    if (mode === 'register' && password !== confirmPassword) { setError('Passwords do not match.'); return; }
+    setLoading(true);
+    try {
+      if (mode === 'login') {
+        onSuccess(await client.login(email.trim(), password));
+        return;
+      }
+      await client.register(email.trim(), password);
+      await client.createWorkspace(workspaceName.trim());
+      onSuccess(await client.me());
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : mode === 'login' ? 'Login failed' : 'Registration failed');
+    } finally {
+      setLoading(false);
+    }
+  }
+  return <main className="auth-page"><form className="auth-card" onSubmit={submit}><span className="brand-mark large">P</span><p className="eyebrow">PROJECTFLOW INTELLIGENCE</p><h1>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1><p className="lede">{mode === 'login' ? 'Sign in to explore your customer evidence.' : 'Start a workspace for your customer evidence.'}</p>{error && <div className="alert error" role="alert">{error}</div>}<label>Email<input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label><label>Password<input required type="password" minLength={12} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={(event) => setPassword(event.target.value)} /></label>{mode === 'register' && <><label>Confirm password<input required type="password" minLength={12} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label><label>Workspace name<input required type="text" maxLength={120} placeholder="ProjectFlow Demo" value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} /></label></>}<button className="primary wide" disabled={loading}>{loading ? (mode === 'login' ? 'Signing in…' : 'Creating account…') : (mode === 'login' ? 'Sign in' : 'Create account')}</button><p className="auth-switch">{mode === 'login' ? 'New to ProjectFlow?' : 'Already have an account?'} <button type="button" className="text-button" onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}>{mode === 'login' ? 'Create an account' : 'Sign in'}</button></p></form></main>;
+}
+
+function WorkspaceSetup({ onSuccess }: { onSuccess: (value: AuthSession) => void }) {
+  const [workspaceName, setWorkspaceName] = useState('ProjectFlow Demo');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setLoading(true);
+    setError('');
+    try {
+      await client.createWorkspace(workspaceName.trim());
+      onSuccess(await client.me());
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not create workspace');
+    } finally {
+      setLoading(false);
+    }
+  }
+  return <main className="auth-page"><form className="auth-card" onSubmit={submit}><span className="brand-mark large">P</span><p className="eyebrow">PROJECTFLOW INTELLIGENCE</p><h1>Create your workspace</h1><p className="lede">Name the workspace that will hold your product evidence.</p>{error && <div className="alert error" role="alert">{error}</div>}<label>Workspace name<input required type="text" maxLength={120} value={workspaceName} onChange={(event) => setWorkspaceName(event.target.value)} /></label><button className="primary wide" disabled={loading}>{loading ? 'Creating workspace…' : 'Create workspace'}</button></form></main>;
 }
 
 function ImportPanel({ workspaceId, onError }: { workspaceId: string; onError: (value: string) => void }) {
@@ -49,9 +95,9 @@ function ImportPanel({ workspaceId, onError }: { workspaceId: string; onError: (
 }
 
 function AskPanel({ workspaceId, value, onAnswer, onError }: { workspaceId: string; value: QueryResponse | null; onAnswer: (value: QueryResponse) => void; onError: (value: string) => void }) {
-  const [question, setQuestion] = useState(''); const [loading, setLoading] = useState(false);
-  async function ask(event: React.FormEvent) { event.preventDefault(); if (!question.trim()) return; setLoading(true); onError(''); try { onAnswer(await client.query(workspaceId, question.trim())); } catch (error) { onError(error instanceof Error ? error.message : 'Could not answer question'); } finally { setLoading(false); } }
-  return <form className="ask-card" id="ask" onSubmit={ask}><div className="ask-label"><span className="sparkle">✦</span><span>Ask your evidence</span><span className="shortcut">⌘ K</span></div><div className="ask-input-row"><input id="question" aria-label="Question" placeholder="Why are customers unhappy with notifications?" value={question} onChange={(event) => setQuestion(event.target.value)} /><button className="primary" disabled={loading}>{loading ? 'Thinking…' : 'Ask'}</button></div>{loading && <div className="loading-line" data-testid="query-loading"><span className="spinner" />Retrieving evidence and composing a cited answer…</div>}{value && <small className="last-run">Last answer: {value.status.replaceAll('_', ' ')} · {value.route} route</small>}</form>;
+  const [question, setQuestion] = useState(''); const [loading, setLoading] = useState(false); const [streaming, setStreaming] = useState('');
+  async function ask(event: React.FormEvent) { event.preventDefault(); if (!question.trim()) return; setLoading(true); setStreaming(''); onError(''); try { onAnswer(await client.queryStream(workspaceId, question.trim(), (token) => setStreaming((current) => current + token))); } catch (error) { onError(error instanceof Error ? error.message : 'Could not answer question'); } finally { setLoading(false); } }
+  return <form className="ask-card" id="ask" onSubmit={ask}><div className="ask-label"><span className="sparkle">✦</span><span>Ask your evidence</span><span className="shortcut">⌘ K</span></div><div className="ask-input-row"><input id="question" aria-label="Question" placeholder="Why are customers unhappy with notifications?" value={question} onChange={(event) => setQuestion(event.target.value)} /><button className="primary" disabled={loading}>{loading ? 'Thinking…' : 'Ask'}</button></div>{loading && <div className="loading-line" data-testid="query-loading"><span className="spinner" />Streaming cited answer…</div>}{loading && streaming && <pre className="stream-preview" data-testid="stream-preview">{streaming}</pre>}{value && <small className="last-run">Last answer: {value.status.replaceAll('_', ' ')} · {value.route} route</small>}</form>;
 }
 
 function AnswerView({ query, source, onSource, trace, traceLoading, onTrace }: { query: QueryResponse; source: Source | null; onSource: (value: Source | null) => void; trace: Record<string, unknown> | null; traceLoading: boolean; onTrace: () => void }) {
