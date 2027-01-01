@@ -40,6 +40,7 @@ Decision queries return `decision` with `originalRequest`, `decision`, `reason`,
 explicitly supports a different value.
 
 ## POST /query
+Send `Accept: text/event-stream` to receive `meta`, incremental `token`, and final `done` SSE events. The final `done` payload has the same shape as the JSON response. Without that header, the endpoint returns completed JSON for compatibility.
 ```json
 { "question": "Why are customers unhappy with notifications?",
   "filters": { "segments": ["enterprise"], "from": "2026-09-01", "to": "2026-11-01" } }

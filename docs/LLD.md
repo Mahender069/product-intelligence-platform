@@ -42,6 +42,7 @@ interface Evidence {
 interface LlmClient {
   generateJson<T>(req: { system: string; user: string; schema: ZodType<T>; maxTokens: number }):
     Promise<{ data: T; inputTokens: number; outputTokens: number; model: string }>;
+  stream?(prompt: string): AsyncGenerator<string>;
 }
 interface MlClient {
   embed(texts: string[], kind: 'query' | 'passage'): Promise<number[][]>;

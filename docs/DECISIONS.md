@@ -7,9 +7,9 @@ Add new records at the bottom. Supersede old ones; do not rewrite them.
 | 1 | Modular monolith + Python ML service | Simple to build and debug; Python has the model tooling | Split only if scaling needs differ |
 | 2 | Postgres + pgvector for everything | Filters, joins, text and vectors in one place | Revisit if measured latency fails at scale |
 | 3 | RabbitMQ with a transactional outbox | No lost jobs between DB write and publish | Extra table and relay |
-| 4 | Local bge-small-en-v1.5 embeddings (384) | Free, reproducible, fast on CPU | English only; compare others with evals |
+| 4 | Ollama nomic-embed-text embeddings (768) | Semantic, local, fast enough for the demo and reproducible by pinned model name | Requires Ollama and a model pull; re-embed all chunks when changing models |
 | 5 | Local cross-encoder reranker | No per-query fee | Memory and CPU latency |
-| 6 | LLM behind an OpenAI-compatible interface | Swap providers by config | Provider quirks stay in the adapter |
+| 6 | LLM behind an OpenAI-compatible interface, with native Ollama JSON mode | Swap Gemini, Grok and Ollama by config while keeping provider quirks in adapters | Provider credentials and model availability are deployment concerns |
 | 7 | LLM emits QuerySpec, not SQL | Safe, testable, scoped | Only supported metrics can be asked |
 | 8 | No RAG framework | Retrieval logic is the point of the project | Write a bit more code |
 | 9 | Fixed pipeline, not an agent loop | Predictable cost and easy to evaluate | Add multi-step only if evals show need |

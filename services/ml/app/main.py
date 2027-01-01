@@ -37,7 +37,7 @@ def tokenize(request: TokenizeRequest) -> TokenizeResponse:
 
 @app.post("/embed", response_model=EmbedResponse)
 def embed(request: EmbedRequest) -> EmbedResponse:
-    return EmbedResponse(vectors=[embedding(text) for text in request.texts], model="deterministic-384")
+    return EmbedResponse(vectors=[embedding(text) for text in request.texts], model="deterministic-768")
 
 @app.post("/rerank", response_model=RerankResponse)
 def rerank(request: RerankRequest) -> RerankResponse:
@@ -64,9 +64,9 @@ async def pdf_text(file: UploadFile = File(...)) -> dict[str, list[str]]:
         return {"pages": [re.sub(r"\s+", " ", text).strip()] if text else []}
 
 def embedding(text: str) -> list[float]:
-    values = [0.0] * 384
+    values = [0.0] * 768
     digest = hashlib.sha256(text.encode("utf-8")).digest()
     for index, char in enumerate(text.encode("utf-8")):
-        values[(char + digest[index % len(digest)] + index) % 384] += 1.0
+        values[(char + digest[index % len(digest)] + index) % 768] += 1.0
     norm = math.sqrt(sum(value * value for value in values)) or 1.0
     return [round(value / norm, 8) for value in values]

@@ -12,7 +12,7 @@ import {
   createPhase9Repository,
   createDecisionRepository,
 } from '@pip/db';
-import { createHttpLlmClient, createHttpMlClient, type LlmClient, type MlClient } from '@pip/core';
+import { createConfiguredLlmClient, createHttpMlClient, createOllamaEmbeddingMlClient, type LlmClient, type MlClient } from '@pip/core';
 import { loadConfig } from './config.js';
 import { dependencyChecks } from './dependencies.js';
 import { registerAuthRoutes } from './routes/auth.js';
@@ -30,11 +30,11 @@ export function createApp(
 ): Express {
   const config = loadConfig(environment);
   const db = dependencies?.db ?? createDb(config.DATABASE_URL);
-  const ml = dependencies?.ml ?? createHttpMlClient(config.ML_URL);
-  const llm = dependencies?.llm ?? createHttpLlmClient(environment.LLM_URL ?? 'http://localhost:8001');
+  const ml = dependencies?.ml ?? (config.EMBEDDING_PROVIDER === 'ollama' ? createOllamaEmbeddingMlClient(config.ML_URL, config.EMBEDDING_BASE_URL, config.EMBEDDING_MODEL) : createHttpMlClient(config.ML_URL));
+  const llm = dependencies?.llm ?? createConfiguredLlmClient(environment);
   const auth = createAuthRepository(db);
   const workspaces = createWorkspaceRepository(db);
-  const ingestion = createIngestionRepository(db);
+  const ingestion = createIngestionRepository(db, ml);
   const customers = createCustomerRepository(db);
   const retrieval = createRetrievalRepository(db);
   const queryRuns = createQueryRunRepository(db);

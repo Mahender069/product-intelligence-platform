@@ -24,7 +24,7 @@ describeIntegration('retrieval repository', () => {
     expect(reciprocalRankFusion(modeLists('hybrid', result))[0]?.externalId).toMatch(/^TKT-/);
 
     const restricted = await db.document.create({ data: { workspaceId: workspace.id, sourceType: 'support_ticket', externalId: 'TKT-RESTRICTED', title: 'Restricted', body: 'SECRET_CODE_999', raw: { ticket_id: 'TKT-RESTRICTED' }, contentHash: 'restricted', occurredAt: new Date('2026-09-01'), restricted: true } });
-    await db.$executeRaw`INSERT INTO chunks (id, workspace_id, document_id, ordinal, heading_path, content, token_count, embedding, embedding_model, identifiers) VALUES (${randomUUID()}::uuid, ${workspace.id}::uuid, ${restricted.id}::uuid, 0, '', 'SECRET_CODE_999', 1, ${JSON.stringify(Array.from({ length: 384 }, () => 0))}::vector, 'test', ARRAY['SECRET_CODE_999']::text[])`;
+    await db.$executeRaw`INSERT INTO chunks (id, workspace_id, document_id, ordinal, heading_path, content, token_count, embedding, embedding_model, identifiers) VALUES (${randomUUID()}::uuid, ${workspace.id}::uuid, ${restricted.id}::uuid, 0, '', 'SECRET_CODE_999', 1, ${JSON.stringify(Array.from({ length: 768 }, () => 0))}::vector, 'test', ARRAY['SECRET_CODE_999']::text[])`;
     const restrictedResult = await repository.search({ workspaceId: workspace.id, role: 'viewer' }, {}, vector, 'SECRET_CODE_999');
     expect(restrictedResult.identifier.some((item) => item.documentId === restricted.id)).toBe(false);
     await db.document.delete({ where: { id: restricted.id } });

@@ -13,7 +13,7 @@ describe('POST /search', () => {
     const router = express.Router();
     const retrieval = { search: async () => ({ vector: [hit], text: [], identifier: [] }) } as unknown as RetrievalRepository;
     const ml: MlClient = {
-      embed: async () => ({ vectors: [Array.from({ length: 384 }, () => 0)], model: 'test' }),
+      embed: async () => ({ vectors: [Array.from({ length: 768 }, () => 0)], model: 'test' }),
       tokenize: async () => [1],
       pdfText: async () => [],
       rerank: async () => { throw new Error('reranker offline'); },
@@ -32,7 +32,7 @@ describe('POST /query', () => {
   const setup = (llm: FakeLlm | undefined) => {
     const router = express.Router();
     const retrieval = { search: async () => ({ vector: [hit], text: [], identifier: [] }) } as unknown as RetrievalRepository;
-    const ml: MlClient = { embed: async () => ({ vectors: [Array.from({ length: 384 }, () => 0)], model: 'test' }), tokenize: async () => [1], pdfText: async () => [], rerank: async () => [] };
+    const ml: MlClient = { embed: async () => ({ vectors: [Array.from({ length: 768 }, () => 0)], model: 'test' }), tokenize: async () => [1], pdfText: async () => [], rerank: async () => [] };
     const finished: Record<string, unknown>[] = [];
     const queryRuns = { create: async () => ({ id: 'run-1' }), finish: async (_id: string, data: Record<string, unknown>) => { finished.push(data); } } as unknown as QueryRunRepository;
     registerSearchRoutes(router, secret, async () => ({ role: 'viewer' }), retrieval, ml, llm, queryRuns);

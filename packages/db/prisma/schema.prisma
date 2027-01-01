@@ -174,7 +174,7 @@ model Chunk {
   headingPath    String   @default("") @map("heading_path")
   content        String
   tokenCount     Int      @map("token_count")
-  embedding      Unsupported("vector(384)")
+  embedding      Unsupported("vector(768)")
   embeddingModel String   @map("embedding_model")
   identifiers    String[] @default([])
   tsv            Unsupported("tsvector")

@@ -97,3 +97,10 @@ high-severity audit gate, disposable 10k-document load test, committed load/audi
 and measured results. Verified by pnpm lint, pnpm typecheck, pnpm test (28 passed, 3 skipped), pnpm load:test
 (10,000 documents, 100 queries, 0 failures, p50 165.5 ms, p95 284.4 ms, 5.15 queries/s), and pnpm audit
 --prod --audit-level high. Public deployment remains blocked pending host, DNS/TLS and credentials.
+
+2027-01-01, 11 provider follow-up, environment-configured Gemini/Grok and native Ollama Qwen3 LLM adapters,
+Ollama `nomic-embed-text` semantic embeddings, 768-dimensional migration/backfill, SSE answer streaming,
+provider tests, and a real compiled-service upload -> chunk -> embedding -> streamed answer run. Verified by lint,
+typecheck, unit tests (32 passed, 3 skipped), PostgreSQL integration (3 passed), ML pytest, mocked Playwright E2E,
+and live Ollama RAG pipeline (2 uploaded tickets, completed job, 2 evidence hits, 49 stream tokens, answered
+status). Gemini and Grok adapters are implemented but their live calls await user-provided keys.

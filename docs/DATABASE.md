@@ -44,7 +44,7 @@ CREATE TABLE chunks (
   heading_path text NOT NULL DEFAULT '',
   content text NOT NULL,
   token_count int NOT NULL,
-  embedding vector(384) NOT NULL,
+  embedding vector(768) NOT NULL,
   embedding_model text NOT NULL,
   identifiers text[] NOT NULL DEFAULT '{}',
   tsv tsvector GENERATED ALWAYS AS
@@ -70,4 +70,4 @@ With pgvector 0.8 or later, run inside a transaction:
 Test it with a filter that matches under 1% of rows.
 
 ## Changing the embedding model
-New dimension means a new column and index, a backfill job, then a switch. Never mix models.
+The current semantic model is Ollama `nomic-embed-text`, stored as 768-dimensional vectors. A new dimension means a new column and index, a backfill job, then a switch. Never mix models.
