@@ -214,12 +214,14 @@ async function processOne(
           where: { id: itemId },
           data: { status: 'skipped', documentId: existing.id },
         });
+        if (!existing.productModule || !existing.issueCategory)
+          await tx.outbox.create({ data: { routingKey: 'ingest.enrich', payload: { workspaceId, documentIds: [existing.id] } } });
         return;
       }
       const document = existing
         ? await tx.document.update({
             where: { id: existing.id },
-            data: documentData(normalized),
+            data: documentData(normalized, existing),
           })
         : await tx.document.create({
             data: { workspaceId, ...documentData(normalized) },
@@ -234,6 +236,8 @@ async function processOne(
         where: { id: itemId },
         data: { status: 'processed', documentId: document.id },
       });
+      if (!document.productModule || !document.issueCategory)
+        await tx.outbox.create({ data: { routingKey: 'ingest.enrich', payload: { workspaceId, documentIds: [document.id] } } });
     } catch (error) {
       if (isPermanent(error)) {
         await tx.jobItem.update({
@@ -254,6 +258,7 @@ async function processOne(
 
 function documentData(
   document: NormalizedDocument,
+  existing?: { productModule: string | null; moduleSource: string | null; issueCategory: string | null; categorySource: string | null },
 ): Pick<
   Prisma.DocumentUncheckedCreateInput,
   | 'sourceType'
@@ -264,6 +269,7 @@ function documentData(
   | 'contentHash'
   | 'customerExternalId'
   | 'productModule'
+  | 'moduleSource'
   | 'issueCategory'
   | 'categorySource'
   | 'priority'
@@ -279,8 +285,10 @@ function documentData(
     raw: document.raw as Prisma.InputJsonValue,
     contentHash: document.contentHash,
     customerExternalId: document.customerExternalId,
-    productModule: document.productModule,
-    issueCategory: document.issueCategory,
+    productModule: existing?.moduleSource && existing.moduleSource !== 'llm' ? existing.productModule : document.productModule ?? existing?.productModule ?? null,
+    moduleSource: existing?.moduleSource && existing.moduleSource !== 'llm' ? existing.moduleSource : document.productModule ? 'source' : existing?.moduleSource ?? null,
+    issueCategory: existing?.categorySource && existing.categorySource !== 'llm' ? existing.issueCategory : document.issueCategory ?? existing?.issueCategory ?? null,
+    categorySource: existing?.categorySource && existing.categorySource !== 'llm' ? existing.categorySource : document.issueCategory ? 'source' : existing?.categorySource ?? null,
     priority: document.priority,
     rating: document.rating,
     occurredAt: document.occurredAt,

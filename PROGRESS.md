@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 8 (complete)
+**Current phase:** 9 (complete)
 
 | Phase | Name | Status |
 |---|---|---|
@@ -13,7 +13,7 @@
 | 6 | Cited answers | complete |
 | 7 | Router and analytics | complete |
 | 8 | Web app | complete |
-| 9 | Enrichment and clustering | todo |
+| 9 | Enrichment and clustering | complete |
 | 10 | Decision intelligence | todo |
 | 11 | Hardening and deploy | todo |
 
@@ -78,3 +78,11 @@ metrics, and invalid-plan rag fallback. Verified by pnpm lint, pnpm typecheck an
 view, evidence source drawer, analytics result charts/tables, query trace view, loading/empty/error/degraded
 states, and mocked Playwright acceptance flow. Verified by pnpm lint, pnpm typecheck, pnpm --filter @pip/web build,
 pnpm test:e2e (1 passed), and pnpm test. Next Phase 9 enrichment and clustering.
+
+2027-01-01, 9, source-safe enrichment outbox/consumer, tenant-scoped cluster snapshots with restricted-document
+exclusion, human label carry-forward and cluster edit routes, plus saved 200-item enrichment/purity reports.
+Database migration 0003 applied on PostgreSQL at localhost:55433. Reviewed 100 support tickets and 100 feedback
+records; report saved to evals/reports/enrichment.json and enrichment_reports. Enrichment accuracy 1.0,
+cluster purity 0.25 after disjoint cluster assignment correction. Verified by pnpm lint, pnpm typecheck,
+pnpm test (24 passed, 2 skipped), and
+rerun-safety check showing 200 reviewed categories and 2,003 source modules preserved.

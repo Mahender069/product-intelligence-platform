@@ -16,6 +16,13 @@ checked against membership.
 | POST | /sources/:sourceType/imports | pm | multipart `file`; returns 202 `{jobId}` |
 | GET | /jobs, /jobs/:id | pm | status and counts |
 | GET | /jobs/:id/events | pm | SSE progress |
+| POST | /cluster-runs | pm | Start a tenant-scoped cluster snapshot |
+| GET | /clusters | any | Latest completed clusters |
+| PATCH | /clusters/:id | pm | Human rename (1-6 words) |
+| POST | /clusters/:id/merge | pm | Merge into targetClusterId |
+| POST | /clusters/:id/members/:documentId/move | pm | Move into targetClusterId |
+| POST | /enrichment-reports | pm | Save exactly 200 hand labels and metrics |
+| GET | /enrichment-reports | any | Saved enrichment reports |
 | GET | /jobs/:id/errors | pm | failed items |
 | POST | /jobs/:id/retry | pm | failed items only |
 | GET | /documents, /documents/:id | any | role visibility applied |

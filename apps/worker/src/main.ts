@@ -1,11 +1,12 @@
 import amqp from 'amqplib';
 import { pino } from 'pino';
-import { createDb, createIngestionRepository } from '@pip/db';
+import { createDb, createIngestionRepository, createPhase9Repository } from '@pip/db';
 import { loadConfig } from '@pip/shared';
 import { createHttpMlClient } from '@pip/core';
 import { consumeIngestion } from './consumers/ingestion.js';
 import { relayOutbox } from './outbox/relay.js';
 import { declareIngestionTopology } from './queue.js';
+import { consumePhase9 } from './consumers/phase9.js';
 
 const logger = pino();
 const config = loadConfig();
@@ -20,12 +21,14 @@ await declareIngestionTopology(channel);
 const db = createDb(config.DATABASE_URL);
 const ml = createHttpMlClient(config.ML_URL);
 const repository = createIngestionRepository(db, ml);
+const phase9 = createPhase9Repository(db);
 await consumeIngestion({
   repository,
   channel,
   uploadDir: process.env.UPLOAD_DIR ?? './.data/uploads',
   ml,
 });
+await consumePhase9({ phase9, channel });
 const relayTimer = setInterval(
   () =>
     void relayOutbox(db, confirmChannel).catch((error: unknown) =>
