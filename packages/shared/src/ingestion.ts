@@ -49,6 +49,11 @@ export type PdfMetadata = {
   product_module?: string;
   restricted?: boolean;
 };
+export const enrichmentResultSchema = z.object({
+  product_module: z.enum(['tasks', 'collaboration', 'payments', 'notifications', 'reporting', 'integrations']).nullable(),
+  issue_category: z.enum(['bug', 'delivery_failure', 'too_many_alerts', 'usability', 'feature_gap', 'performance', 'billing', 'other']).nullable(),
+});
+export type EnrichmentResult = z.infer<typeof enrichmentResultSchema>;
 export const retrievalModeSchema = z.enum(['vector', 'text', 'hybrid', 'hybrid_rerank']);
 export const retrievalFiltersSchema = z.object({
   sourceTypes: z.array(z.enum(['support_ticket', 'feedback', 'product_doc', 'release_note', 'decision_record'])).optional(),

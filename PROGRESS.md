@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 8 (complete)
+**Current phase:** 9 (in progress)
 
 | Phase | Name | Status |
 |---|---|---|
@@ -13,7 +13,7 @@
 | 6 | Cited answers | complete |
 | 7 | Router and analytics | complete |
 | 8 | Web app | complete |
-| 9 | Enrichment and clustering | todo |
+| 9 | Enrichment and clustering | in progress |
 | 10 | Decision intelligence | todo |
 | 11 | Hardening and deploy | todo |
 
@@ -78,3 +78,7 @@ metrics, and invalid-plan rag fallback. Verified by pnpm lint, pnpm typecheck an
 view, evidence source drawer, analytics result charts/tables, query trace view, loading/empty/error/degraded
 states, and mocked Playwright acceptance flow. Verified by pnpm lint, pnpm typecheck, pnpm --filter @pip/web build,
 pnpm test:e2e (1 passed), and pnpm test. Next Phase 9 enrichment and clustering.
+
+2027-01-01, 9, source-safe enrichment outbox/consumer, tenant-scoped cluster snapshots with restricted-document
+exclusion, human label carry-forward and cluster edit routes, plus saved 200-item enrichment/purity reports.
+Verified by pnpm typecheck; full lint/test and migration verification remain before phase completion.

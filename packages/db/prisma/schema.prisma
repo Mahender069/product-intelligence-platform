@@ -49,6 +49,7 @@ model User {
   memberships  Membership[]
   jobs         IngestionJob[] @relation("job_creator")
   queryRuns    QueryRun[]
+  enrichmentReports EnrichmentReport[]
   @@map("users")
 }
 
@@ -63,6 +64,7 @@ model Workspace {
   decisions    Decision[]
   clusterRuns  ClusterRun[]
   queryRuns    QueryRun[]
+  enrichmentReports EnrichmentReport[]
   @@map("workspaces")
 }
 
@@ -229,6 +231,21 @@ model ClusterMember {
   document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
   @@id([clusterId, documentId])
   @@map("cluster_members")
+}
+
+model EnrichmentReport {
+  id                 String    @id @default(uuid()) @db.Uuid
+  workspaceId        String    @map("workspace_id") @db.Uuid
+  createdBy          String    @map("created_by") @db.Uuid
+  itemCount          Int       @map("item_count")
+  enrichmentAccuracy Float?    @map("enrichment_accuracy")
+  clusterPurity      Float?    @map("cluster_purity")
+  labels             Json
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  workspace          Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creator            User      @relation(fields: [createdBy], references: [id])
+  @@index([workspaceId, createdAt])
+  @@map("enrichment_reports")
 }
 
 model QueryRun {

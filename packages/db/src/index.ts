@@ -19,3 +19,4 @@ export {
 export { createRetrievalRepository, type RetrievalRepository, type RetrievalScope } from './repositories/retrieval-repository.js';
 export { createQueryRunRepository, type QueryRunRepository } from './repositories/query-run-repository.js';
 export { createAnalyticsRepository, type AnalyticsRepository } from './repositories/analytics-repository.js';
+export { createPhase9Repository, type Phase9Repository } from './repositories/phase9-repository.js';
