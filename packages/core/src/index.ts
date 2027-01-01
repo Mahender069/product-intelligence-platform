@@ -17,6 +17,6 @@ export {
 export { createDeterministicMlClient, createHttpMlClient, type MlClient } from './ml.js';
 export * from './retrieval.js';
 export * from './analytics.js';
-export { answerPrompt, createHttpLlmClient, FakeLlm, fallbackPlan, plannerPrompt, validateAnswer, validatePlan, verifyCitations, type LlmClient, type LlmCompletion } from './llm.js';
+export { answerPrompt, createHttpLlmClient, decisionPrompt, FakeLlm, fallbackPlan, plannerPrompt, validateAnswer, validatePlan, verifyCitations, type LlmClient, type LlmCompletion } from './llm.js';
 export { enrichPrompt, enrichmentResultSchema, classifyWithKeywords, type EnrichmentClassifier, type EnrichmentResult } from './enrichment.js';
 export { clusterVectors, type ClusterAssignment } from './clustering.js';

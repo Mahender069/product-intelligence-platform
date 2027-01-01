@@ -30,4 +30,8 @@ describe('query planning and analytics compiler', () => {
     expect(plan.querySpecs).toEqual([]);
     expect(() => validatePlan({ route: 'sql', filters: {}, keywords: ['count'], querySpecs: [], featureKey: null })).toThrow();
   });
+
+  it('falls back to the decision route for decision questions', () => {
+    expect(fallbackPlan('Why was bulk export postponed?').route).toBe('decision');
+  });
 });

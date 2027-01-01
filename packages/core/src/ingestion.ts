@@ -16,7 +16,7 @@ export type NormalizedTicket = {
   occurredAt: Date;
   restricted: false;
 };
-export type NormalizedDocument = { sourceType: SourceType; externalId: string; title: string; body: string; raw: unknown; contentHash: string; customerExternalId: string | null; productModule: string | null; issueCategory: string | null; priority: number | null; rating: number | null; occurredAt: Date; restricted: boolean };
+export type NormalizedDocument = { sourceType: SourceType; externalId: string; title: string; body: string; raw: unknown; contentHash: string; customerExternalId: string | null; productModule: string | null; issueCategory: string | null; priority: number | null; rating: number | null; occurredAt: Date; restricted: boolean; decisionFeatureKey?: string; decisionReason?: string; decisionConstraints?: string[] };
 
 const priorityValues: Record<NonNullable<SupportTicket['priority']>, number> = {
   low: 1,
@@ -113,7 +113,7 @@ export function normalizeSource(sourceType: SourceType, raw: unknown): Normalize
       ? (() => { const item = productDocSchema.parse(raw); return { externalId: item.doc_id, title: item.title, body: item.body, customerExternalId: null, productModule: item.product_module ?? null, issueCategory: null, priority: null, rating: null, occurredAt: item.updated_at, restricted: item.restricted ?? false }; })()
       : sourceType === 'release_note'
         ? (() => { const item = releaseNoteSchema.parse(raw); return { externalId: item.release_id, title: item.version, body: item.body, customerExternalId: null, productModule: item.product_module ?? null, issueCategory: null, priority: null, rating: null, occurredAt: item.released_at, restricted: false }; })()
-        : (() => { const item = decisionRecordSchema.parse(raw); return { externalId: item.decision_id, title: item.title, body: item.body, customerExternalId: null, productModule: null, issueCategory: null, priority: null, rating: null, occurredAt: item.decided_at, restricted: item.restricted ?? false }; })();
+        : (() => { const item = decisionRecordSchema.parse(raw); return { externalId: item.decision_id, title: item.title, body: item.body, customerExternalId: null, productModule: null, issueCategory: null, priority: null, rating: null, occurredAt: item.decided_at, restricted: item.restricted ?? false, decisionFeatureKey: item.feature_key ?? item.decision_id, decisionReason: item.reason ?? 'not recorded', decisionConstraints: item.constraints ?? [] }; })();
   const value = { sourceType, ...normalized };
   return { ...value, raw, contentHash: createHash('sha256').update(stableJson(value)).digest('hex') };
 }

@@ -10,6 +10,7 @@ import {
   createQueryRunRepository,
   createAnalyticsRepository,
   createPhase9Repository,
+  createDecisionRepository,
 } from '@pip/db';
 import { createHttpLlmClient, createHttpMlClient, type LlmClient, type MlClient } from '@pip/core';
 import { loadConfig } from './config.js';
@@ -19,6 +20,7 @@ import { registerWorkspaceRoutes } from './routes/workspaces.js';
 import { registerIngestionRoutes } from './routes/ingestion.js';
 import { registerSearchRoutes } from './routes/search.js';
 import { registerPhase9Routes } from './routes/phase9.js';
+import { registerDecisionRoutes } from './routes/decisions.js';
 
 export type ApiDependencies = { db: Db; ml?: MlClient; llm?: LlmClient };
 
@@ -38,6 +40,7 @@ export function createApp(
   const queryRuns = createQueryRunRepository(db);
   const analytics = createAnalyticsRepository(db);
   const phase9 = createPhase9Repository(db);
+  const decisions = createDecisionRepository(db);
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
@@ -77,8 +80,9 @@ export function createApp(
     customers,
     config.UPLOAD_DIR,
   );
-  registerSearchRoutes(router, config.JWT_SECRET, auth.findMembership, retrieval, ml, llm, queryRuns, analytics);
+  registerSearchRoutes(router, config.JWT_SECRET, auth.findMembership, retrieval, ml, llm, queryRuns, analytics, decisions);
   registerPhase9Routes(router, config.JWT_SECRET, auth.findMembership, phase9);
+  registerDecisionRoutes(router, config.JWT_SECRET, auth.findMembership, decisions);
   app.use('/api/v1', router);
   return app;
 }

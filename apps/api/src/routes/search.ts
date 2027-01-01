@@ -1,10 +1,10 @@
 import type { Router } from 'express';
 import { answerPrompt, buildContext, fallbackPlan, modeLists, plannerPrompt, reciprocalRankFusion, validateAnswer, validatePlan, verifyCitations, type LlmClient, type MlClient } from '@pip/core';
-import { queryRequestSchema, searchRequestSchema, type QueryFilters, type QueryPlan } from '@pip/shared';
-import type { AnalyticsRepository, QueryRunRepository, RetrievalRepository } from '@pip/db';
+import { decisionResponseSchema, queryRequestSchema, searchRequestSchema, type QueryFilters, type QueryPlan } from '@pip/shared';
+import type { AnalyticsRepository, DecisionRepository, QueryRunRepository, RetrievalRepository } from '@pip/db';
 import { requireScope } from '../middleware/auth.js';
 
-export function registerSearchRoutes(router: Router, jwtSecret: string, findMembership: Parameters<typeof requireScope>[1], retrieval: RetrievalRepository, ml: MlClient, llm?: LlmClient, queryRuns?: QueryRunRepository, analytics?: AnalyticsRepository): void {
+export function registerSearchRoutes(router: Router, jwtSecret: string, findMembership: Parameters<typeof requireScope>[1], retrieval: RetrievalRepository, ml: MlClient, llm?: LlmClient, queryRuns?: QueryRunRepository, analytics?: AnalyticsRepository, decisions?: DecisionRepository): void {
   const scoped = requireScope(jwtSecret, findMembership);
   router.post('/search', scoped, async (request, response) => {
     const parsed = searchRequestSchema.safeParse(request.body);
@@ -41,6 +41,19 @@ export function registerSearchRoutes(router: Router, jwtSecret: string, findMemb
     } catch { degraded.push('planner'); }
     const appliedFilters = mergeFilters(plan.filters, filters);
     const run = await queryRuns.create({ workspaceId: request.scope!.workspaceId, userId: request.scope!.userId, question, route: plan.route, plan, status: 'running' });
+    if (plan.route === 'decision' && decisions) {
+      const match = await decisions.find({ workspaceId: request.scope!.workspaceId, role: request.scope!.role }, question, plan.featureKey);
+      if (!match) {
+        const answer = { insufficient: true, blocks: [{ type: 'caveat' as const, text: 'No matching decision record was found.', citations: [] }] };
+        await queryRuns.finish(run.id, { answer, status: 'insufficient_evidence', degraded: false, latencyMs: { total: Date.now() - started } });
+        return void response.json({ runId: run.id, route: 'decision', status: 'insufficient_evidence', degraded, blocks: answer.blocks, evidence: [], results: [], appliedFilters, decision: null });
+      }
+      const items = [...match.evidence, ...match.feedback];
+      const publicEvidence = items.map((item, index) => ({ ref: `S${index + 1}`, documentId: item.documentId, sourceType: item.sourceType, externalId: item.externalId, title: item.title, occurredAt: item.occurredAt?.toISOString() ?? null, snippet: item.text }));
+      const decision = decisionResponseSchema.parse({ originalRequest: match.decision.title, decision: match.decision.status, reason: match.decision.reason || 'not recorded', evidence: publicEvidence.map((item) => item.ref), relatedFeedback: publicEvidence.slice(1), constraintStillRelevant: 'unknown' });
+      await queryRuns.finish(run.id, { retrieved: publicEvidence, answer: decision, status: 'answered', degraded: false, latencyMs: { total: Date.now() - started } });
+      return void response.json({ runId: run.id, route: 'decision', status: 'answered', degraded, blocks: [], evidence: publicEvidence, results: [], appliedFilters, decision });
+    }
     let queryVector: number[] | null = null;
     const shouldRetrieve = plan.route === 'rag' || plan.route === 'hybrid' || plan.route === 'decision';
     let evidence: ReturnType<typeof buildContext> = [];

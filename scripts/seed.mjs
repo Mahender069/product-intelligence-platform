@@ -19,6 +19,7 @@ const vector = (text) => {
 try {
   await db.$transaction(async (tx) => {
     await tx.clusterMember.deleteMany(); await tx.cluster.deleteMany(); await tx.clusterRun.deleteMany();
+    await tx.enrichmentReport.deleteMany();
     await tx.decision.deleteMany(); await tx.chunk.deleteMany(); await tx.document.deleteMany();
     await tx.jobItem.deleteMany(); await tx.ingestionJob.deleteMany(); await tx.customer.deleteMany();
     await tx.membership.deleteMany(); await tx.user.deleteMany(); await tx.workspace.deleteMany();
@@ -31,7 +32,8 @@ try {
     for (const item of dataset.documents) {
       const documentId = uuid(`document:${item.externalId}`);
       const raw = { ...item, seed };
-      await tx.document.create({ data: { id: documentId, workspaceId, sourceType: item.sourceType, externalId: item.externalId, title: item.title, body: item.body, raw, contentHash: createHash('sha256').update(JSON.stringify(raw)).digest('hex'), occurredAt: new Date(item.occurredAt), productModule: item.productModule, restricted: item.restricted } });
+      await tx.document.create({ data: { id: documentId, workspaceId, sourceType: item.sourceType, externalId: item.externalId, title: item.title, body: item.body, raw, contentHash: createHash('sha256').update(JSON.stringify(raw)).digest('hex'), occurredAt: new Date(item.occurredAt), productModule: item.productModule, moduleSource: item.productModule ? 'source' : null, restricted: item.restricted } });
+      if (item.sourceType === 'decision_record') await tx.decision.create({ data: { workspaceId, documentId, featureKey: item.featureKey ?? item.externalId, title: item.title, status: item.status ?? 'planned', reason: item.reason ?? 'not recorded', constraints: item.constraints ?? [], decidedAt: new Date(item.occurredAt) } });
       const content = `${item.title}\n${item.body}`;
       const identifiers = [...new Set(content.match(/\b[A-Z]{2,}(?:[_-][A-Z0-9]+)+\b/g) ?? [])];
       await tx.$executeRaw`INSERT INTO chunks (id, workspace_id, document_id, ordinal, heading_path, content, token_count, embedding, embedding_model, identifiers) VALUES (${uuid(`chunk:${item.externalId}`)}::uuid, ${workspaceId}::uuid, ${documentId}::uuid, 0, '', ${content}, ${content.trim().split(/\s+/).length}, ${JSON.stringify(vector(content))}::vector, 'deterministic-384', ${identifiers})`;
