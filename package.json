@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@9.15.5",
   "scripts": {
-    "dev": "concurrently -n api,worker,web -c blue,magenta,green \"pnpm --filter @pip/api dev\" \"pnpm --filter @pip/worker dev\" \"echo web scaffold pending phase 8\"",
+    "dev": "concurrently -n api,worker,web -c blue,magenta,green \"pnpm --filter @pip/api dev\" \"pnpm --filter @pip/worker dev\" \"pnpm --filter @pip/web dev\"",
     "build": "pnpm -r build",
     "lint": "eslint .",
     "format": "prettier --check \"apps/**/*.{ts,json}\" \"packages/**/*.{ts,json}\" \"*.{json,yml,yaml,mjs,ts}\"",
@@ -31,5 +31,6 @@
     "typescript": "5.7.2",
     "vitest": "2.1.8",
     "supertest": "7.0.0"
+    ,"@playwright/test": "1.66.1"
   }
 }

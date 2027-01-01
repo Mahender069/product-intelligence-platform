@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 7 (complete)
+**Current phase:** 8 (complete)
 
 | Phase | Name | Status |
 |---|---|---|
@@ -12,7 +12,7 @@
 | 5 | Evaluation harness | complete |
 | 6 | Cited answers | complete |
 | 7 | Router and analytics | complete |
-| 8 | Web app | todo |
+| 8 | Web app | complete |
 | 9 | Enrichment and clustering | todo |
 | 10 | Decision intelligence | todo |
 | 11 | Hardening and deploy | todo |
@@ -73,3 +73,8 @@ pnpm test and pnpm eval:answers. Next Phase 7 router and analytics.
 tenant/role visibility, rag/sql/hybrid routing, period comparisons, latest-release windows, per-100-customer
 metrics, and invalid-plan rag fallback. Verified by pnpm lint, pnpm typecheck and pnpm test (20 passed,
 2 integration skipped). Next Phase 8 web app.
+
+2027-01-01, 8, React/Vite web app with cookie login, workspace selection, source import progress, cited Ask
+view, evidence source drawer, analytics result charts/tables, query trace view, loading/empty/error/degraded
+states, and mocked Playwright acceptance flow. Verified by pnpm lint, pnpm typecheck, pnpm --filter @pip/web build,
+pnpm test:e2e (1 passed), and pnpm test. Next Phase 9 enrichment and clustering.
