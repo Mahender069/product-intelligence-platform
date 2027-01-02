@@ -23,6 +23,7 @@ import { registerIngestionRoutes } from './routes/ingestion.js';
 import { registerSearchRoutes } from './routes/search.js';
 import { registerPhase9Routes } from './routes/phase9.js';
 import { registerDecisionRoutes } from './routes/decisions.js';
+import { registerEmbeddingRoutes } from './routes/embeddings.js';
 
 export type ApiDependencies = { db?: Db; ml?: MlClient; llm?: LlmClient; logger?: Logger };
 
@@ -95,6 +96,7 @@ export function createApp(
   registerSearchRoutes(router, config.JWT_SECRET, auth.findMembership, retrieval, ml, llm, queryRuns, analytics, decisions);
   registerPhase9Routes(router, config.JWT_SECRET, auth.findMembership, phase9);
   registerDecisionRoutes(router, config.JWT_SECRET, auth.findMembership, decisions);
+  registerEmbeddingRoutes(router, config.JWT_SECRET, auth.findMembership, ml, logger);
   app.use('/api/v1', router);
   app.use((error: unknown, request: express.Request, response: express.Response, next: express.NextFunction) => {
     if (response.headersSent) return next(error);

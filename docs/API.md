@@ -35,6 +35,7 @@ do not use Redis, are not shared across API instances, and reset on restart. Exc
 | auth | `POST /auth/register`, `/auth/login`, `/auth/logout` | 10 requests/min |
 | imports | `POST /sources/:sourceType/imports`, `POST /customers/import` | 30 requests/min |
 | query | `POST /search`, `POST /query` | 60 requests/min |
+| embeddings | `POST /embeddings` | 60 requests/min |
 
 ## Health
 
@@ -210,6 +211,31 @@ threshold filtering. The default rerank threshold (`0.2`) is applied only when r
 present. Context selection keeps at most 2 chunks per document, collapses identical text (recording
 `matchCount`), stops at 10 items or the 3500-word budget, and assigns `S1..Sn`. `/search` never uses
 the LLM.
+
+## POST /embeddings
+
+A scoped endpoint for inspecting embedding output in the web app. Any workspace role can call it.
+
+```json
+{ "texts": ["Notification delivery failed for enterprise customers.", "Customers want fewer alerts."] }
+```
+
+`texts` is 1-16 non-empty strings, each up to 2000 characters. The API calls the configured embedding
+provider for the workspace and returns the raw vectors plus pairwise cosine similarity:
+
+```json
+{
+  "model": "nomic-embed-text",
+  "dimensions": 768,
+  "items": [{ "text": "Notification delivery failed for enterprise customers.", "vector": [0.0123], "norm": 1.024 }],
+  "similarities": [[1, 0.7214], [0.7214, 1]]
+}
+```
+
+Vectors are not truncated in the response; `similarities[i][j]` is the cosine similarity between
+items `i` and `j`, rounded to 4 decimal places. A provider error or inconsistent vector lengths return
+`503 EMBEDDING_UNAVAILABLE`. Invalid input returns `400 INVALID_INPUT`. Logs include only the model,
+dimension and text count, never the text or vector values.
 
 ## ML service (internal only)
 

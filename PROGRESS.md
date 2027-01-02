@@ -20,6 +20,12 @@
 ## Handoff log
 Newest first. Format: date, phase, done, verified by, next, known issues.
 
+2027-01-02, 11, scoped `POST /embeddings` preview route returning raw vectors, L2 norms and cosine
+similarities, plus web Embeddings lab with prefilled sample texts, vector bars, full-vector view and
+similarity matrix; API docs updated. Verified by pnpm lint, pnpm typecheck, pnpm test (39 passed,
+3 integration skipped), pnpm test:e2e (3 passed), and a live 768-d nomic-embed-text request against
+the running API; API :3000, worker, web :5173 and ML :8000 running. Next: browser review of embeddings lab.
+
 2026-12-30, 0, TypeScript workspace, strict checks, API health/readiness, worker RabbitMQ boot,
 FastAPI health, Compose services, validated config, env example, ignore rules and CI scaffold,
 pnpm lint/typecheck/test, pytest, Compose readiness and compiled worker boot, next Phase 1 schema/auth,
