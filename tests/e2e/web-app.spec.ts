@@ -24,6 +24,20 @@ test('login, import with progress, ask, and open a citation', async ({ page }) =
   await expect(page.locator('pre.trace')).toContainText('answered');
 });
 
+test('explores sample text embeddings and cosine similarity', async ({ page }) => {
+  await page.route('**/api/v1/auth/me', async (route) => await route.fulfill({ json: { user: { email: 'pm@example.com' }, memberships: [{ workspaceId: 'workspace-1', name: 'ProjectFlow Demo', role: 'member' }] } }));
+  await page.route('**/api/v1/embeddings', async (route) => {
+    const body = route.request().postDataJSON() as { texts: string[] };
+    await route.fulfill({ json: { model: 'fake-embed', dimensions: 3, items: body.texts.map((text, index) => ({ text, vector: index === 0 ? [1, 0, 0] : [0.5, 0.5, 0], norm: index === 0 ? 1 : 0.7071 })), similarities: body.texts.map((_, row) => body.texts.map((_, column) => row === column ? 1 : 0.7071)) } });
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Embeddings lab' })).toBeVisible();
+  await page.getByRole('button', { name: 'Generate embeddings' }).click();
+  await expect(page.getByTestId('embedding-result')).toContainText('fake-embed');
+  await expect(page.getByTestId('embedding-result')).toContainText('3 dimensions');
+  await expect(page.getByTestId('embedding-result')).toContainText('Cosine similarity');
+});
+
 test('registers an account and creates its first workspace', async ({ page }) => {
   let registered = false;
   await page.route('**/api/v1/auth/me', async (route) => {

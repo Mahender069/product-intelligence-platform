@@ -5,3 +5,4 @@ export type { Logger } from 'pino';
 export * from './auth.js';
 export * from './ingestion.js';
 export * from './query.js';
+export * from './embeddings.js';

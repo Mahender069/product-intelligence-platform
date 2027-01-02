@@ -4,6 +4,7 @@ export type Job = { id: string; status: string; totalItems?: number; processedIt
 export type Evidence = { ref: string; documentId: string; sourceType: string; externalId: string; title: string; occurredAt: string | null; snippet: string };
 export type QueryResult = { ref: string; columns: string[]; rows: unknown[][] };
 export type QueryResponse = { runId: string; route: string; status: string; degraded: string[]; blocks: Array<{ type: string; text: string; citations: string[] }>; evidence: Evidence[]; results: QueryResult[]; appliedFilters: Record<string, unknown> };
+export type EmbeddingPreview = { model: string; dimensions: number; items: Array<{ text: string; vector: number[]; norm: number }>; similarities: number[][] };
 
 const base = import.meta.env.VITE_API_BASE ?? '/api/v1';
 
@@ -53,4 +54,5 @@ export const client = {
     return result;
   },
   trace: (workspaceId: string, runId: string) => api<Record<string, unknown>>(`/query-runs/${runId}`, { headers: { 'X-Workspace-Id': workspaceId } }),
+  embeddings: (workspaceId: string, texts: string[]) => api<EmbeddingPreview>('/embeddings', { method: 'POST', body: JSON.stringify({ texts }), headers: { 'X-Workspace-Id': workspaceId } }),
 };
